@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
 
 // v1.10.22 — Purchase-bill OCR modal. Lazy-loaded because tesseract.js is
 // ~2MB gzipped; we only pay the download cost when the user actually
@@ -342,7 +343,7 @@ export default function PurchaseBills() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label className="mb-1.5 block">Date *</Label>
-              <Input type="date" value={form.date} onChange={e => updateField('date', e.target.value)} />
+              <DatePicker value={form.date} onChange={v => updateField('date', v)} />
             </div>
             <div>
               <Label className="mb-1.5 block">Payment Status</Label>

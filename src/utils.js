@@ -183,15 +183,18 @@ const sum = (arr) => arr.reduce((s, n) => s + (Number(n) || 0), 0);
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 export function computeInvoiceTotals(opts) {
-  const {
-    items = [],
-    profile = {},
-    client = {},
-    details = {},
-    showGST = true,
-    taxInclusive = false,
-    invoiceOptions = {},
-  } = opts || {};
+  const o = opts || {};
+  // Use `|| {}` (not destructuring defaults) so that an explicit `null` —
+  // e.g. profile/client not yet loaded on first render — is coerced to an
+  // empty object instead of crashing on `.country`. Destructuring defaults
+  // only kick in for `undefined`, never for `null`.
+  const items = o.items || [];
+  const profile = o.profile || {};
+  const client = o.client || {};
+  const details = o.details || {};
+  const showGST = o.showGST !== undefined ? o.showGST : true;
+  const taxInclusive = !!o.taxInclusive;
+  const invoiceOptions = o.invoiceOptions || {};
 
   const warnings = [];
   const isIndia = (profile.country || 'India') === 'India';

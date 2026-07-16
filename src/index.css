@@ -51,8 +51,8 @@
   --success-light: rgba(5, 150, 105, 0.08);
   --danger: #dc2626;
   --danger-light: rgba(220, 38, 38, 0.08);
-  --purple: #4B7F52;
-  --purple-light: rgba(124, 58, 237, 0.08);
+  --purple: #6B9A6D;
+  --purple-light: rgba(107, 154, 109, 0.14);
   --radius: 10px;
   --radius-lg: 14px;
 }
@@ -87,8 +87,8 @@
   --success-light: rgba(52, 211, 153, 0.12);
   --danger: #f87171;
   --danger-light: rgba(248, 113, 113, 0.12);
-  --purple: #6B9A6D;
-  --purple-light: rgba(167, 139, 250, 0.12);
+  --purple: #7FB185;
+  --purple-light: rgba(127, 177, 133, 0.18);
 }
 [data-theme="dark"] .form-input { background-color: #17301F; border-color: #2C4B36; color: #E7F0EA; }
 [data-theme="dark"] .form-input::placeholder { color: #728C79; }

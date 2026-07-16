@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, FileText, BarChart3, Shield, ChevronRight, ChevronLeft, Check, ArrowRight, Image, PenTool } from 'lucide-react';
+import { Building2, Leaf, BarChart3, Shield, ChevronRight, ChevronLeft, Check, ArrowRight, Image, PenTool } from 'lucide-react';
 import { saveProfile, setRegionMode } from '../store';
 import { getStatesForCountry, getCountryConfig, detectCountryFromBrowser, createEmptyAccount } from '../utils';
 import { toast } from './Toast';
@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const STEPS = [
-  { id: 'welcome', title: 'Welcome', icon: FileText },
+  { id: 'welcome', title: 'Welcome', icon: Leaf },
   { id: 'business', title: 'Business Details', icon: Building2 },
   { id: 'bank', title: 'Bank & UPI', icon: Shield },
   { id: 'ready', title: 'You\'re Ready!', icon: BarChart3 },
@@ -113,7 +113,7 @@ export default function WelcomeGuide({ onComplete }) {
           {step === 0 && (
             <div style={{ textAlign: 'center' }}>
               <div style={{ width: '64px', height: '64px', borderRadius: '16px', background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
-                <FileText size={32} color="white" />
+                <Leaf size={32} color="white" />
               </div>
               <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Welcome to Free GST Billing Software</h1>
               <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', lineHeight: 1.6 }}>

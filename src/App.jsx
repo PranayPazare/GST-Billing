@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense, Fragment } from 'react';
-import { Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Leaf } from 'lucide-react';
+import { Home, FileText, Settings, Plus, Users, Pill, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Leaf } from 'lucide-react';
 import { getAllProfiles, saveProfile, getEnabledModules, getAllBills, getAllProducts, getStockAlertSettings, getAllClients, getAllBatches } from './store';
 import { isModuleEnabled, getUpcomingFilings } from './utils';
 // v1.10.4 — Route-level lazy loading. Prior App.jsx synchronously
@@ -405,7 +405,7 @@ function App() {
     { id: 'dashboard', icon: Home, label: 'Dashboard', module: 'dashboard', group: 'Menu' },
     { id: 'new', icon: Plus, label: 'New Invoice', onClick: handleNewInvoice, module: 'invoicing', group: 'Menu' },
     { id: 'clients', icon: Users, label: 'Clients', module: 'clients', group: 'Operations' },
-    { id: 'inventory', icon: Package, label: 'Products', module: 'inventory', group: 'Operations' },
+    { id: 'inventory', icon: Pill, label: 'Products', module: 'inventory', group: 'Operations' },
     { id: 'expenses', icon: Wallet, label: 'Expenses', module: 'expenses', group: 'Operations' },
     { id: 'purchases', icon: ShoppingCart, label: 'Purchases', module: 'purchases', group: 'Operations' },
     { id: 'recurring', icon: RefreshCw, label: 'Recurring', module: 'recurring', group: 'Operations' },

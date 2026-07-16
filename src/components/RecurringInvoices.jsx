@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const FREQUENCIES = [
   { value: 'weekly', label: 'Weekly' },
@@ -276,7 +277,7 @@ export default function RecurringInvoices() {
             </div>
             <div>
               <Label className="mb-1.5 block">Next Due Date</Label>
-              <Input type="date" value={form.nextDate} onChange={e => updateField('nextDate', e.target.value)} />
+              <DatePicker value={form.nextDate} onChange={v => updateField('nextDate', v)} />
             </div>
             <div>
               <Label className="mb-1.5 block">Invoice Type</Label>

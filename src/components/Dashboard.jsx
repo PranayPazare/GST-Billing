@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
-import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer } from 'lucide-react';
+import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Pill, Download, Printer } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { getAllBills, deleteBill, saveBill, getAllProducts, saveProduct, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllBatches } from '../store';
 import { formatCurrency, INVOICE_TYPES, getFYOptions, numberToWords } from '../utils';
 import { toast } from './Toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -1040,7 +1041,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
         <Card style={{ marginBottom: '1.25rem' }}>
           <CardContent style={{ padding: '1rem 1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <Package size={18} style={{ color: '#d97706' }} />
+              <Pill size={18} style={{ color: '#d97706' }} />
               <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#d97706' }}>
                 Low Stock Alert ({lowStockProducts.length} item{lowStockProducts.length > 1 ? 's' : ''})
               </h3>
@@ -1100,8 +1101,8 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
               <SelectItem value="overdue">Overdue</SelectItem>
             </SelectContent>
           </Select>
-          <Input type="date" className="w-40" value={dateFrom} onChange={e => setDateFrom(e.target.value)} title="From" />
-          <Input type="date" className="w-40" value={dateTo} onChange={e => setDateTo(e.target.value)} title="To" />
+          <DatePicker className="w-40" value={dateFrom} onChange={v => setDateFrom(v)} />
+          <DatePicker className="w-40" value={dateTo} onChange={v => setDateTo(v)} />
           {hasFilters && (
             <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={clearFilters} title="Clear" aria-label="Clear filters"><X className="size-4" /></Button>
           )}
@@ -1349,8 +1350,8 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
               </div>
               <div>
                 <Label className="mb-1.5 block">Payment Date</Label>
-                <Input type="date" value={paymentInput.date}
-                  onChange={e => setPaymentInput(prev => ({ ...prev, date: e.target.value }))} />
+                <DatePicker value={paymentInput.date}
+                  onChange={v => setPaymentInput(prev => ({ ...prev, date: v }))} />
               </div>
               <div>
                 <Label className="mb-1.5 block">Payment Mode</Label>
@@ -1431,8 +1432,8 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
               </div>
               <div>
                 <Label className="mb-1.5 block">Date</Label>
-                <Input type="date" value={editPaymentModal.form.date}
-                  onChange={e => setEditPaymentModal(prev => ({ ...prev, form: { ...prev.form, date: e.target.value } }))} />
+                <DatePicker value={editPaymentModal.form.date}
+                  onChange={v => setEditPaymentModal(prev => ({ ...prev, form: { ...prev.form, date: v } }))} />
               </div>
               <div>
                 <Label className="mb-1.5 block">Mode</Label>

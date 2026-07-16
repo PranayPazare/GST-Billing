@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
-import { ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, MessageCircle, Check, Loader, Truck, Printer } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, MessageCircle, Check, Loader, Truck, Printer, Package, Briefcase, Layers } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { saveBill, getNextInvoiceNumber, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, saveProduct, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getAllProfiles, getRegionMode, saveRecurring, getAllBills } from '../store';
@@ -15,6 +15,7 @@ import ClientModal from './ClientModal';
 import { toast } from './Toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
@@ -2341,16 +2342,16 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginRight: '0.25rem' }}>This invoice is for:</span>
               {[
-                { id: 'goods',    label: '📦 Goods',    desc: 'Physical products — defaults to Nos / Kg / Pcs units' },
-                { id: 'services', label: '⏱ Services', desc: 'Time / work-based — defaults to Hrs and surfaces Session / Visit / Month units' },
-                { id: 'mixed',    label: '🔀 Mixed',   desc: 'Both — full unit list available, no filtering' },
+                { id: 'goods',    icon: Package,   label: 'Goods',    desc: 'Physical products — defaults to Nos / Kg / Pcs units' },
+                { id: 'services', icon: Briefcase, label: 'Services', desc: 'Time / work-based — defaults to Hrs and surfaces Session / Visit / Month units' },
+                { id: 'mixed',    icon: Layers,    label: 'Mixed',    desc: 'Both — full unit list available, no filtering' },
               ].map(opt => (
                 <button key={opt.id} type="button"
                   className={`type-chip ${(invoiceOptions.invoiceMode || 'goods') === opt.id ? 'type-chip-active' : ''}`}
                   onClick={() => setInvoiceOptions(prev => ({ ...prev, invoiceMode: opt.id }))}
                   title={opt.desc}
-                  style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
-                  {opt.label}
+                  style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <opt.icon size={14} /> {opt.label}
                 </button>
               ))}
               {invoiceOptions.invoiceMode === 'services' && (
@@ -2457,8 +2458,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                           </div>
                           <div className="form-group" style={{ margin: 0 }}>
                             <Label className="mb-1.5 block">Next invoice date</Label>
-                            <Input type="date" value={rec.nextDate || ''}
-                              onChange={e => set('nextDate', e.target.value)} />
+                            <DatePicker value={rec.nextDate || ''}
+                              onChange={v => set('nextDate', v)} />
                           </div>
                           <div className="form-group" style={{ margin: 0 }}>
                             <Label className="mb-1.5 block">End condition</Label>
@@ -2475,8 +2476,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                           {rec.endMode === 'onDate' && (
                             <div className="form-group" style={{ margin: 0, gridColumn: 'span 2' }}>
                               <Label className="mb-1.5 block">Stop generating after this date</Label>
-                              <Input type="date" value={rec.endDate || ''}
-                                onChange={e => set('endDate', e.target.value)} />
+                              <DatePicker value={rec.endDate || ''}
+                                onChange={v => set('endDate', v)} />
                             </div>
                           )}
                           {rec.endMode === 'afterN' && (
@@ -3006,13 +3007,13 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               </div>
               <div className="form-group">
                 <Label className="mb-1.5 block">Invoice Date</Label>
-                <Input type="date" value={details.invoiceDate}
-                  onChange={(e) => setDetails({ ...details, invoiceDate: e.target.value })} />
+                <DatePicker value={details.invoiceDate}
+                  onChange={(v) => setDetails({ ...details, invoiceDate: v })} />
               </div>
               <div className="form-group">
                 <Label className="mb-1.5 block">Due Date</Label>
-                <Input type="date" value={details.dueDate}
-                  onChange={(e) => setDetails({ ...details, dueDate: e.target.value })} />
+                <DatePicker value={details.dueDate}
+                  onChange={(v) => setDetails({ ...details, dueDate: v })} />
               </div>
               {invoiceOptions.showPlaceOfSupply && (() => {
                 const posOpts = getStatesForCountry(profile?.country);

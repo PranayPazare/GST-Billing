@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
 
@@ -296,7 +297,7 @@ export default function ReceiptVoucher() {
             </div>
             <div>
               <Label className="mb-1.5 block">Date</Label>
-              <Input type="date" value={form.date} onChange={e => updateField('date', e.target.value)} />
+              <DatePicker value={form.date} onChange={v => updateField('date', v)} />
             </div>
             <div className="col-span-2">
               <Label className="mb-1.5 block">Received From (Client Name) *</Label>

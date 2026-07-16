@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
 
 // The Income Tax module has three sub-tabs. Keeping them in one file (rather
 // than three separate route components) keeps state co-located — the Regime
@@ -479,8 +480,8 @@ function AdvanceTaxTab({ advanceInputs, setAdvanceInputs, schedule, totalTax, re
                 {(advanceInputs.payments || []).length === 0 && <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>No advance-tax payments recorded yet.</p>}
                 {(advanceInputs.payments || []).map((p, i) => (
                   <div key={i} className="flex items-center gap-2 mb-2">
-                    <Input type="date" className="flex-1"
-                      value={p.date} onChange={e => updatePayment(i, { date: e.target.value })} />
+                    <DatePicker className="flex-1"
+                      value={p.date} onChange={v => updatePayment(i, { date: v })} />
                     <Input type="number" className="flex-1"
                       value={p.amount || ''} placeholder="Amount"
                       onChange={e => updatePayment(i, { amount: parseFloat(e.target.value) || 0 })} />

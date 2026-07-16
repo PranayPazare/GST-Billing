@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const emptyForm = {
   name: '', hsn: '', rate: '', taxPercent: '', unit: 'Nos', stock: '', description: '', barcode: '',
@@ -576,7 +577,7 @@ export default function InventoryView() {
                                   </div>
                                   <div className="w-40">
                                     <Label className="mb-1.5 block">Expiry *</Label>
-                                    <Input type="date" value={batchForm.expiryDate} onChange={e => setBatchForm(f => ({ ...f, expiryDate: e.target.value }))} />
+                                    <DatePicker value={batchForm.expiryDate} onChange={v => setBatchForm(f => ({ ...f, expiryDate: v }))} />
                                   </div>
                                   <div className="w-24">
                                     <Label className="mb-1.5 block">MRP</Label>
