@@ -13,6 +13,13 @@ import HelpButton from './HelpButton';
 import { getClientCredit, planCreditApplication } from '../utils/clientCredit';
 import ClientModal from './ClientModal';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Rich text editor component that works with contentEditable properly
 function RichEditor({ value, onChange, placeholder, toolbar = false }) {
@@ -194,8 +201,8 @@ const LineItem = memo(function LineItem({
   return (
     <div className="line-item-row" data-item-id={item.id}>
       <div className="line-item-field" style={{ flex: 2.5, position: 'relative' }}>
-        <label className="form-label">Description</label>
-        <input type="text" className="form-input" value={item.name}
+        <Label className="mb-1.5 block">Description</Label>
+        <Input type="text" value={item.name}
           onChange={(e) => onFieldChange(item.id, 'name', e.target.value)}
           onBlur={() => setTimeout(() => onSetProductSearch({ itemId: null, query: '' }), 200)}
           autoComplete="off" />
@@ -215,8 +222,8 @@ const LineItem = memo(function LineItem({
       </div>
       {invoiceOptions.showHSN && (
         <div className="line-item-field" style={{ flex: 1, position: 'relative' }}>
-          <label className="form-label">HSN/SAC</label>
-          <input type="text" className="form-input" value={item.hsn}
+          <Label className="mb-1.5 block">HSN/SAC</Label>
+          <Input type="text" value={item.hsn}
             onChange={(e) => {
               const val = e.target.value;
               onFieldChange(item.id, 'hsn', val);
@@ -243,48 +250,51 @@ const LineItem = memo(function LineItem({
         </div>
       )}
       <div className="line-item-field" style={{ flex: 0.7 }}>
-        <label className="form-label">Qty</label>
-        <input type="number" min="0" step="any" className="form-input" value={item.quantity}
+        <Label className="mb-1.5 block">Qty</Label>
+        <Input type="number" min="0" step="any" value={item.quantity}
           onChange={(e) => onFieldChange(item.id, 'quantity', clampNonNeg(e.target.value))} />
       </div>
       <div className="line-item-field" style={{ flex: 0.9 }}>
-        <label className="form-label">Unit</label>
-        <select className="form-input" value={item.unit || 'Nos'}
-          onChange={(e) => {
-            if (e.target.value === '__custom__') { onAddCustomUnit(item.id); return; }
-            if (e.target.value.startsWith('__remove__::')) {
-              const label = e.target.value.replace('__remove__::', '');
+        <Label className="mb-1.5 block">Unit</Label>
+        <Select value={item.unit || 'Nos'}
+          onValueChange={(v) => {
+            if (v === '__custom__') { onAddCustomUnit(item.id); return; }
+            if (v.startsWith('__remove__::')) {
+              const label = v.replace('__remove__::', '');
               onRemoveCustomUnit(label);
               return;
             }
-            onFieldChange(item.id, 'unit', e.target.value);
+            onFieldChange(item.id, 'unit', v);
           }}>
-          {(() => {
-            const visible = filterUnitsByMode(units, invoiceMode);
-            const showCurrentExtra = item.unit && !visible.some(u => u.label === item.unit);
-            return (
-              <>
-                {showCurrentExtra && <option value={item.unit}>{item.unit}</option>}
-                {visible.map(u => (
-                  <option key={u.label} value={u.label}>{u.label}{u.custom ? ' ★' : ''}</option>
-                ))}
-              </>
-            );
-          })()}
-          <option value="__custom__">＋ Add custom…</option>
-          {units.some(u => u.custom) && units.filter(u => u.custom).map(u => (
-            <option key={`rm-${u.label}`} value={`__remove__::${u.label}`}>− Remove "{u.label}"</option>
-          ))}
-        </select>
+          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(() => {
+              const visible = filterUnitsByMode(units, invoiceMode);
+              const showCurrentExtra = item.unit && !visible.some(u => u.label === item.unit);
+              return (
+                <>
+                  {showCurrentExtra && <SelectItem value={item.unit}>{item.unit}</SelectItem>}
+                  {visible.map(u => (
+                    <SelectItem key={u.label} value={u.label}>{u.label}{u.custom ? ' ★' : ''}</SelectItem>
+                  ))}
+                </>
+              );
+            })()}
+            <SelectItem value="__custom__">＋ Add custom…</SelectItem>
+            {units.some(u => u.custom) && units.filter(u => u.custom).map(u => (
+              <SelectItem key={`rm-${u.label}`} value={`__remove__::${u.label}`}>− Remove "{u.label}"</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className="line-item-field" style={{ flex: 1.2 }}>
-        <label className="form-label">Rate</label>
-        <input type="number" min="0" step="any" className="form-input" value={item.rate}
+        <Label className="mb-1.5 block">Rate</Label>
+        <Input type="number" min="0" step="any" value={item.rate}
           onChange={(e) => onFieldChange(item.id, 'rate', clampNonNeg(e.target.value))} />
       </div>
       {invoiceOptions.showDiscount && (
         <div className="line-item-field" style={{ flex: 1.8, minWidth: 200 }}>
-          <label className="form-label">Discount</label>
+          <Label className="mb-1.5 block">Discount</Label>
           {/* v1.10.22 — two-mode discount: fixed rupees OR percent-of-line.
               v1.10.23 — wider min-width so value + mode selector stay
               readable on narrow rows.
@@ -293,67 +303,72 @@ const LineItem = memo(function LineItem({
               each unit × qty), Price With Tax (₹ off the tax-inclusive
               total — tax gets backed out so consumer sees clean round). */}
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-            <input type="number" min="0" step="any" className="form-input" value={item.discount}
+            <Input type="number" min="0" step="any" value={item.discount}
               onChange={(e) => onFieldChange(item.id, 'discount', clampNonNeg(e.target.value))}
               style={{ flex: 1, minWidth: 55 }} />
-            <select className="form-input"
+            <Select
               value={item.discountType === 'percent' ? 'percent' : 'fixed'}
-              onChange={(e) => onFieldChange(item.id, 'discountType', e.target.value)}
-              style={{ width: 52, padding: '0.4rem 0.3rem', fontSize: '0.82rem' }}
-              title="Discount mode: fixed amount or percent of line">
-              <option value="fixed">₹</option>
-              <option value="percent">%</option>
-            </select>
+              onValueChange={(v) => onFieldChange(item.id, 'discountType', v)}>
+              <SelectTrigger style={{ width: 52 }} title="Discount mode: fixed amount or percent of line"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fixed">₹</SelectItem>
+                <SelectItem value="percent">%</SelectItem>
+              </SelectContent>
+            </Select>
             {/* Base only meaningful for fixed-mode. Percent of any base is
                 mathematically identical (proportional), so hide the
                 selector when type='percent' to avoid dead UI. */}
             {item.discountType !== 'percent' && (
-              <select className="form-input"
+              <Select
                 value={item.discountBase || 'net'}
-                onChange={(e) => onFieldChange(item.id, 'discountBase', e.target.value)}
-                style={{ width: 78, padding: '0.4rem 0.3rem', fontSize: '0.75rem' }}
-                title="What the ₹ discount applies to. Net = qty×rate (default). Unit = ₹X off each unit. WithTax = ₹X off tax-inclusive total.">
-                <option value="net">Net</option>
-                <option value="unit">Unit</option>
-                <option value="with-tax">W/Tax</option>
-              </select>
+                onValueChange={(v) => onFieldChange(item.id, 'discountBase', v)}>
+                <SelectTrigger style={{ width: 78 }} title="What the ₹ discount applies to. Net = qty×rate (default). Unit = ₹X off each unit. WithTax = ₹X off tax-inclusive total."><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="net">Net</SelectItem>
+                  <SelectItem value="unit">Unit</SelectItem>
+                  <SelectItem value="with-tax">W/Tax</SelectItem>
+                </SelectContent>
+              </Select>
             )}
           </div>
         </div>
       )}
       {showGST && (
         <div className="line-item-field" style={{ flex: 1 }}>
-          <label className="form-label">{taxLabel} %</label>
-          <select className="form-input"
+          <Label className="mb-1.5 block">{taxLabel} %</Label>
+          <Select
             value={countryTaxRates.includes(Number(item.taxPercent)) ? String(item.taxPercent) : '__custom__'}
-            onChange={(e) => {
-              if (e.target.value === '__custom__') {
+            onValueChange={(v) => {
+              if (v === '__custom__') {
                 const raw = window.prompt(`Custom ${taxLabel} rate (%):`, String(item.taxPercent || 0));
                 if (raw === null) return;
                 const n = parseFloat(raw);
                 if (!isFinite(n) || n < 0 || n > 100) { toast('Tax rate must be between 0 and 100', 'warning'); return; }
                 onFieldChange(item.id, 'taxPercent', n);
               } else {
-                onFieldChange(item.id, 'taxPercent', parseFloat(e.target.value) || 0);
+                onFieldChange(item.id, 'taxPercent', parseFloat(v) || 0);
               }
             }}>
-            {countryTaxRates.map(r => (
-              <option key={r} value={String(r)}>{r}%</option>
-            ))}
-            <option value="__custom__">{countryTaxRates.includes(Number(item.taxPercent)) ? 'Custom…' : `${item.taxPercent}% (custom)`}</option>
-          </select>
+            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {countryTaxRates.map(r => (
+                <SelectItem key={r} value={String(r)}>{r}%</SelectItem>
+              ))}
+              <SelectItem value="__custom__">{countryTaxRates.includes(Number(item.taxPercent)) ? 'Custom…' : `${item.taxPercent}% (custom)`}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       )}
       {showGST && invoiceOptions.showCess && (profileCountry || 'India') === 'India' && (
         <div className="line-item-field" style={{ flex: 0.8 }}>
-          <label className="form-label" title="GST Compensation Cess (tobacco / auto / coal etc.)">Cess %</label>
-          <input type="number" min="0" max="500" step="any" className="form-input"
+          <Label className="mb-1.5 block" title="GST Compensation Cess (tobacco / auto / coal etc.)">Cess %</Label>
+          <Input type="number" min="0" max="500" step="any"
             value={item.cessPercent || 0}
             onChange={(e) => onFieldChange(item.id, 'cessPercent', clampNonNeg(e.target.value))} />
         </div>
       )}
       <div className="line-item-field line-item-delete">
-        <button className="icon-btn icon-btn-red" onClick={() => onRemove(item.id)} title="Remove"><Trash2 size={16} /></button>
+        <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => onRemove(item.id)} title="Remove"><Trash2 size={16} /></Button>
       </div>
       {/* v1.10.22 — inline expandable description per row. Reported: "add
           option so user can directly enter product description into
@@ -361,20 +376,19 @@ const LineItem = memo(function LineItem({
           with the item and renders under the item name in the PDF/preview. */}
       <div className="line-item-description-row" style={{ flexBasis: '100%', marginTop: 4 }}>
         {item.description || item._descOpen ? (
-          <textarea
-            className="form-input"
+          <Textarea
             rows={2}
             placeholder="Description (optional, shown under this line in the PDF)"
             value={item.description || ''}
             onChange={(e) => onFieldChange(item.id, 'description', e.target.value)}
             style={{ fontSize: '0.82rem', resize: 'vertical', minHeight: 40 }} />
         ) : (
-          <button type="button" className="btn btn-secondary"
+          <Button type="button" variant="outline"
             onClick={() => onFieldChange(item.id, '_descOpen', true)}
             style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem', color: 'var(--text-muted)' }}
             title="Add a description that will show under this line in the PDF">
             + Add description
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -471,6 +485,23 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   });
   const [showOptions, setShowOptions] = useState(false);
   const printRef = useRef(null);
+  const previewPaneRef = useRef(null);
+  // Fit-to-width: scale the fixed A4 preview down so it fully fits the preview
+  // pane, so the invoice never clips at the pane edges on narrower screens.
+  const fitPreview = useCallback(() => {
+    const pane = previewPaneRef.current;
+    const inv = printRef.current;
+    if (!pane || !inv) return;
+    const natural = inv.offsetWidth || 794;   // layout width is pre-transform
+    const avail = pane.clientWidth - 8;
+    if (avail <= 0 || natural <= 0) return;
+    setPreviewZoom(Math.max(50, Math.min(100, Math.floor((avail / natural) * 100))));
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(fitPreview, 150);
+    window.addEventListener('resize', fitPreview);
+    return () => { clearTimeout(t); window.removeEventListener('resize', fitPreview); };
+  }, [fitPreview]);
   const draftInitialized = useRef(!!draft);
   const [autoSaveStatus, setAutoSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved'
   const autoSaveTimer = useRef(null);
@@ -2203,7 +2234,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     <div className="generator-container">
       <div className="generator-toolbar">
         <div className="flex gap-2 items-center">
-          <button className="btn btn-secondary" onClick={handleBack}><ArrowLeft size={18} /> Back</button>
+          <Button variant="outline" onClick={handleBack}><ArrowLeft size={18} /> Back</Button>
           <HelpButton title="Invoice Generator — how to use">
             <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
               <li><strong>Invoice type</strong> — Tax Invoice / Proforma / Bill of Supply / Composition / Credit Note / Delivery Challan. Switching type refreshes the number to that type's counter (or your custom prefix from Print Settings).</li>
@@ -2225,24 +2256,24 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
           </span>
         </div>
         <div className="flex gap-2">
-          <button className="btn btn-primary" onClick={generatePDF} disabled={saving}>
+          <Button onClick={generatePDF} disabled={saving}>
             <Download size={18} /> {saving ? 'Generating...' : 'Download PDF'}
-          </button>
-          <button className="btn btn-secondary" onClick={directPrint} disabled={saving}
+          </Button>
+          <Button variant="outline" onClick={directPrint} disabled={saving}
             title={
               (invoiceOptions.paperSize || 'a4').startsWith('thermal')
                 ? 'Send directly to your thermal printer'
                 : 'Open browser print dialog (skip the PDF download)'
             }>
             <Printer size={18} /> Print
-          </button>
-          <button className="btn btn-secondary" onClick={shareWhatsApp} disabled={saving} style={{ background: '#25d366', color: '#fff', borderColor: '#25d366' }}>
+          </Button>
+          <Button variant="outline" onClick={shareWhatsApp} disabled={saving} style={{ background: '#25d366', color: '#fff', borderColor: '#25d366' }}>
             <MessageCircle size={18} /> WhatsApp
-          </button>
+          </Button>
           {(invoiceType === 'tax-invoice' || invoiceType === 'delivery-challan') && (
-            <button className="btn btn-secondary" onClick={exportEWayBill} title="Download E-Way Bill JSON for NIC portal upload">
+            <Button variant="outline" onClick={exportEWayBill} title="Download E-Way Bill JSON for NIC portal upload">
               <Truck size={18} /> E-Way Bill
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -2253,17 +2284,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               the editor takes the full width so line-item entry has room
               to breathe. Persists across page loads. */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-            <button type="button" className="btn btn-secondary"
+            <Button type="button" variant="outline"
               onClick={() => setPreviewCollapsed(v => !v)}
               style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
               title={previewCollapsed ? 'Show live preview' : 'Hide preview to focus on entries'}>
               {previewCollapsed ? '◀ Show preview' : '▶ Focus mode (hide preview)'}
-            </button>
+            </Button>
           </div>
 
           {/* Business Profile Selector — shown only if multiple profiles saved */}
           {allProfiles.length > 1 && (
-            <div className="glass-panel p-6 mb-6">
+            <Card className="mb-6"><CardContent className="p-6">
               <h3 className="section-title" style={{ marginBottom: '0.75rem' }}>Billing From (Business Profile)</h3>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
                 {allProfiles.map(bp => {
@@ -2284,17 +2315,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   );
                 })}
               </div>
-            </div>
+            </CardContent></Card>
           )}
 
           {/* Invoice Type */}
-          <div className="glass-panel p-6 mb-6">
+          <Card className="mb-6"><CardContent className="p-6">
             <div className="flex justify-between items-center">
               <h3 className="section-title" style={{ margin: 0 }}>Invoice Type</h3>
-              <button type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+              <Button type="button" variant="outline" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
                 onClick={() => setShowOptions(!showOptions)}>
                 <Settings size={15} /> {showOptions ? 'Hide Options' : 'Customize'}
-              </button>
+              </Button>
             </div>
             <div className="type-selector" style={{ marginTop: '0.75rem' }}>
               {Object.entries(INVOICE_TYPES).map(([key, val]) => (
@@ -2333,25 +2364,28 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             {showOptions && (
               <div className="invoice-options">
                 <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                  <label className="form-label">Invoice Title</label>
-                  <input type="text" className="form-input" value={invoiceOptions.customTitle}
+                  <Label className="mb-1.5 block">Invoice Title</Label>
+                  <Input type="text" value={invoiceOptions.customTitle}
                     onChange={(e) => setInvoiceOptions(prev => ({ ...prev, customTitle: e.target.value }))}
                     placeholder={typeConfig?.title || 'TAX INVOICE'} />
                 </div>
                 <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                  <label className="form-label">Currency</label>
-                  <select className="form-input" value={invoiceOptions.currency}
-                    onChange={(e) => setInvoiceOptions(prev => ({ ...prev, currency: e.target.value }))}>
-                    {/* Deduped currencies pulled from the region-filtered country list. */}
-                    {Array.from(new Map(getCountriesForRegion(getRegionMode()).map(c => [c.currency, c])).values()).map(c => (
-                      <option key={c.currency} value={c.currency}>{c.currency} ({c.currencySymbol === c.currency ? c.name : c.currencySymbol})</option>
-                    ))}
-                  </select>
+                  <Label className="mb-1.5 block">Currency</Label>
+                  <Select value={invoiceOptions.currency}
+                    onValueChange={(v) => setInvoiceOptions(prev => ({ ...prev, currency: v }))}>
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {/* Deduped currencies pulled from the region-filtered country list. */}
+                      {Array.from(new Map(getCountriesForRegion(getRegionMode()).map(c => [c.currency, c])).values()).map(c => (
+                        <SelectItem key={c.currency} value={c.currency}>{c.currency} ({c.currencySymbol === c.currency ? c.name : c.currencySymbol})</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 {invoiceOptions.currency !== 'INR' && (
                   <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                    <label className="form-label">Exchange Rate (optional, snapshot)</label>
-                    <input type="number" step="any" min="0" className="form-input"
+                    <Label className="mb-1.5 block">Exchange Rate (optional, snapshot)</Label>
+                    <Input type="number" step="any" min="0"
                       value={invoiceOptions.exchangeRate}
                       onChange={(e) => setInvoiceOptions(prev => ({ ...prev, exchangeRate: e.target.value }))}
                       placeholder={`1 ${invoiceOptions.currency} = ? INR`} />
@@ -2403,46 +2437,52 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                       {isOn && (
                         <div style={{ marginTop: '0.6rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                           <div className="form-group" style={{ margin: 0 }}>
-                            <label className="form-label">Frequency</label>
-                            <select className="form-input" value={rec.frequency}
-                              onChange={e => set('frequency', e.target.value)}>
-                              <option value="weekly">Weekly</option>
-                              <option value="monthly">Monthly</option>
-                              <option value="quarterly">Quarterly</option>
-                              <option value="yearly">Yearly</option>
-                            </select>
+                            <Label className="mb-1.5 block">Frequency</Label>
+                            <Select value={rec.frequency}
+                              onValueChange={v => set('frequency', v)}>
+                              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="weekly">Weekly</SelectItem>
+                                <SelectItem value="monthly">Monthly</SelectItem>
+                                <SelectItem value="quarterly">Quarterly</SelectItem>
+                                <SelectItem value="yearly">Yearly</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </div>
                           <div className="form-group" style={{ margin: 0 }}>
-                            <label className="form-label">Every N (interval)</label>
-                            <input type="number" min="1" max="12" className="form-input"
+                            <Label className="mb-1.5 block">Every N (interval)</Label>
+                            <Input type="number" min="1" max="12"
                               value={rec.interval || 1}
                               onChange={e => set('interval', parseInt(e.target.value) || 1)} />
                           </div>
                           <div className="form-group" style={{ margin: 0 }}>
-                            <label className="form-label">Next invoice date</label>
-                            <input type="date" className="form-input" value={rec.nextDate || ''}
+                            <Label className="mb-1.5 block">Next invoice date</Label>
+                            <Input type="date" value={rec.nextDate || ''}
                               onChange={e => set('nextDate', e.target.value)} />
                           </div>
                           <div className="form-group" style={{ margin: 0 }}>
-                            <label className="form-label">End condition</label>
-                            <select className="form-input" value={rec.endMode || 'never'}
-                              onChange={e => set('endMode', e.target.value)}>
-                              <option value="never">Never (until I stop it)</option>
-                              <option value="onDate">On a specific date</option>
-                              <option value="afterN">After N invoices</option>
-                            </select>
+                            <Label className="mb-1.5 block">End condition</Label>
+                            <Select value={rec.endMode || 'never'}
+                              onValueChange={v => set('endMode', v)}>
+                              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="never">Never (until I stop it)</SelectItem>
+                                <SelectItem value="onDate">On a specific date</SelectItem>
+                                <SelectItem value="afterN">After N invoices</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </div>
                           {rec.endMode === 'onDate' && (
                             <div className="form-group" style={{ margin: 0, gridColumn: 'span 2' }}>
-                              <label className="form-label">Stop generating after this date</label>
-                              <input type="date" className="form-input" value={rec.endDate || ''}
+                              <Label className="mb-1.5 block">Stop generating after this date</Label>
+                              <Input type="date" value={rec.endDate || ''}
                                 onChange={e => set('endDate', e.target.value)} />
                             </div>
                           )}
                           {rec.endMode === 'afterN' && (
                             <div className="form-group" style={{ margin: 0, gridColumn: 'span 2' }}>
-                              <label className="form-label">Stop after this many invoices have been generated</label>
-                              <input type="number" min="1" className="form-input"
+                              <Label className="mb-1.5 block">Stop after this many invoices have been generated</Label>
+                              <Input type="number" min="1"
                                 value={rec.maxOccurrences || ''}
                                 onChange={e => set('maxOccurrences', parseInt(e.target.value) || '')}
                                 placeholder="e.g. 12 for a 1-year monthly contract" />
@@ -2472,15 +2512,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     </label>
                     {invoiceOptions.showTCS && (
                       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.5rem', marginTop: '0.5rem' }}>
-                        <select className="form-input" value={invoiceOptions.tcsSection || '206C(1H)'}
-                          onChange={(e) => {
-                            const code = e.target.value;
+                        <Select value={invoiceOptions.tcsSection || '206C(1H)'}
+                          onValueChange={(code) => {
                             const section = TCS_SECTIONS.find(s => s.code === code);
                             setInvoiceOptions(prev => ({ ...prev, tcsSection: code, tcsRate: code === 'custom' ? prev.tcsRate : section?.rate ?? prev.tcsRate }));
                           }}>
-                          {TCS_SECTIONS.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
-                        </select>
-                        <input type="number" step="any" min="0" max="100" className="form-input"
+                          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {TCS_SECTIONS.map(s => <SelectItem key={s.code} value={s.code}>{s.label}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <Input type="number" step="any" min="0" max="100"
                           value={invoiceOptions.tcsRate}
                           onChange={(e) => setInvoiceOptions(prev => ({ ...prev, tcsRate: e.target.value }))}
                           placeholder="Rate %" />
@@ -2501,15 +2543,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     </label>
                     {invoiceOptions.showTDS && (
                       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.5rem', marginTop: '0.5rem' }}>
-                        <select className="form-input" value={invoiceOptions.tdsSection || '194Q'}
-                          onChange={(e) => {
-                            const code = e.target.value;
+                        <Select value={invoiceOptions.tdsSection || '194Q'}
+                          onValueChange={(code) => {
                             const section = TDS_SECTIONS.find(s => s.code === code);
                             setInvoiceOptions(prev => ({ ...prev, tdsSection: code, tdsRate: code === 'custom' ? prev.tdsRate : section?.rate ?? prev.tdsRate }));
                           }}>
-                          {TDS_SECTIONS.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
-                        </select>
-                        <input type="number" step="any" min="0" max="100" className="form-input"
+                          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {TDS_SECTIONS.map(s => <SelectItem key={s.code} value={s.code}>{s.label}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <Input type="number" step="any" min="0" max="100"
                           value={invoiceOptions.tdsRate}
                           onChange={(e) => setInvoiceOptions(prev => ({ ...prev, tdsRate: e.target.value }))}
                           placeholder="Rate %" />
@@ -2527,9 +2571,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   const resolved = getAccountById(profile, invoiceOptions.selectedAccountId);
                   return (
                     <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                      <label className="form-label">Payment account on this invoice</label>
-                      <select className="form-input" value={resolved?.id || ''}
-                        onChange={(e) => {
+                      <Label className="mb-1.5 block">Payment account on this invoice</Label>
+                      <Select value={resolved?.id || undefined}
+                        onValueChange={(value) => {
+                          const e = { target: { value } };
                           // v1.10.21 — reported: "working but on select it is not
                           // changing have to save and reopen it". Cause: the
                           // preview reads options.paymentAccountSnapshot first
@@ -2544,13 +2589,16 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                           const newSnap = newId ? getAccountById(profile, newId) : null;
                           setInvoiceOptions(prev => ({ ...prev, selectedAccountId: newId, paymentAccountSnapshot: newSnap }));
                         }}>
-                        {accounts.map(a => (
-                          <option key={a.id} value={a.id}>
-                            {a.isDefault ? '⭐ ' : ''}{a.label || a.bankName || 'Untitled account'}
-                            {a.bankName && a.label !== a.bankName ? ` — ${a.bankName}` : ''}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className="w-full"><SelectValue placeholder="Select account" /></SelectTrigger>
+                        <SelectContent>
+                          {accounts.map(a => (
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.isDefault ? '⭐ ' : ''}{a.label || a.bankName || 'Untitled account'}
+                              {a.bankName && a.label !== a.bankName ? ` — ${a.bankName}` : ''}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>
                         Bank details and UPI QR on the PDF come from the selected account.
                         Manage accounts in Settings → Payment Accounts.
@@ -2559,7 +2607,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   );
                 })()}
                 <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                  <label className="form-label">PDF Style</label>
+                  <Label className="mb-1.5 block">PDF Style</Label>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     {PDF_STYLES.map(s => (
                       <button key={s.id} type="button"
@@ -2570,7 +2618,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   </div>
                 </div>
                 <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                  <label className="form-label">Accent Color</label>
+                  <Label className="mb-1.5 block">Accent Color</Label>
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     <button type="button" title="Auto (match invoice type)"
                       style={{ width: '28px', height: '28px', borderRadius: '50%', border: !invoiceOptions.accentColor ? '2.5px solid #334155' : '2px solid #cbd5e1', background: 'conic-gradient(#1e40af, #7c3aed, #0f766e, #be123c, #1e40af)', cursor: 'pointer', position: 'relative' }}
@@ -2644,13 +2692,15 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     return (
                       <div key="paper-size" style={{ marginBottom: '0.6rem' }}>
                         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem' }}>Paper / print size</div>
-                        <select className="form-input" style={{ fontSize: '0.85rem' }}
-                          value={invoiceOptions.paperSize || 'a4'}
-                          onChange={e => setInvoiceOptions(prev => ({ ...prev, paperSize: e.target.value }))}>
-                          {Object.entries(PAPER_SIZES).map(([key, ps]) => (
-                            <option key={key} value={key}>{ps.label}</option>
-                          ))}
-                        </select>
+                        <Select value={invoiceOptions.paperSize || 'a4'}
+                          onValueChange={v => setInvoiceOptions(prev => ({ ...prev, paperSize: v }))}>
+                          <SelectTrigger className="w-full" style={{ fontSize: '0.85rem' }}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(PAPER_SIZES).map(([key, ps]) => (
+                              <SelectItem key={key} value={key}>{ps.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '0.3rem 0 0' }}>
                           {getPaperSize(invoiceOptions.paperSize, invoiceOptions).hint}
                         </p>
@@ -2660,17 +2710,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                           <div style={{ marginTop: '0.5rem', padding: '0.55rem 0.65rem', background: 'var(--bg-secondary)', borderRadius: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                             <div>
                               <label style={{ fontSize: '0.72rem', fontWeight: 600, display: 'block', marginBottom: 3 }}>Width (mm)</label>
-                              <input type="number" min="30" max="500" step="1"
+                              <Input type="number" min="30" max="500" step="1"
                                 value={invoiceOptions.customPaperWidth || 80}
                                 onChange={e => setInvoiceOptions(prev => ({ ...prev, customPaperWidth: parseInt(e.target.value, 10) || 80 }))}
-                                className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} />
+                                style={{ fontSize: '0.8rem', padding: '0.35rem' }} />
                             </div>
                             <div>
                               <label style={{ fontSize: '0.72rem', fontWeight: 600, display: 'block', marginBottom: 3 }}>Height (mm)</label>
-                              <input type="number" min="50" max="1200" step="1"
+                              <Input type="number" min="50" max="1200" step="1"
                                 value={invoiceOptions.customPaperHeight || 297}
                                 onChange={e => setInvoiceOptions(prev => ({ ...prev, customPaperHeight: parseInt(e.target.value, 10) || 297 }))}
-                                className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} />
+                                style={{ fontSize: '0.8rem', padding: '0.35rem' }} />
                             </div>
                             <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', gridColumn: 'span 2', margin: 0 }}>
                               Tip: enter your printer's <strong>printable</strong> width, not the roll width. Most 58mm thermals print at 48mm; 80mm print at 72mm. Below 100mm switches to thermal receipt layout.
@@ -2690,14 +2740,15 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
 
                             <label style={{ display: 'block', fontSize: '0.78rem', marginBottom: '0.35rem' }}>
                               <span style={{ fontWeight: 600 }}>Font size</span>
-                              <select className="form-input"
-                                style={{ fontSize: '0.78rem', marginTop: 2 }}
-                                value={invoiceOptions.thermalFontSize || 'medium'}
-                                onChange={e => setInvoiceOptions(prev => ({ ...prev, thermalFontSize: e.target.value }))}>
-                                <option value="small">Small (fits more per page)</option>
-                                <option value="medium">Medium (recommended)</option>
-                                <option value="large">Large (easier to read)</option>
-                              </select>
+                              <Select value={invoiceOptions.thermalFontSize || 'medium'}
+                                onValueChange={v => setInvoiceOptions(prev => ({ ...prev, thermalFontSize: v }))}>
+                                <SelectTrigger className="w-full" style={{ fontSize: '0.78rem', marginTop: 2 }}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="small">Small (fits more per page)</SelectItem>
+                                  <SelectItem value="medium">Medium (recommended)</SelectItem>
+                                  <SelectItem value="large">Large (easier to read)</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </label>
 
                             <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.4rem', fontSize: '0.78rem', marginTop: '0.5rem', cursor: 'pointer' }}>
@@ -2749,29 +2800,29 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   );
                 })}
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem' }}>
-                  <button type="button" className="btn btn-secondary"
+                  <Button type="button" variant="outline"
                     onClick={() => {
                       const allKeys = ['showLogo','showBusinessName','showBusinessAddress','showBusinessPhone','showBusinessEmail','showState','showGSTIN','showClientAddress','showClientPhone','showClientEmail','showPlaceOfSupply','showInvoiceNumber','showInvoiceDate','showDueDate','showHSN','showItemQty','showItemUnit','showRateColumn','showDiscount','showGST','showSubtotal','showAmountWords','showRoundOff','showBankDetails','showAccountLabel','showUPI','showSignature','showSignatoryText','showTerms','showNotes'];
                       setInvoiceOptions(prev => { const out = { ...prev }; allKeys.forEach(k => { out[k] = false; }); return out; });
                     }}
                     style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
                     Hide all
-                  </button>
-                  <button type="button" className="btn btn-secondary"
+                  </Button>
+                  <Button type="button" variant="outline"
                     onClick={() => setInvoiceOptions(DEFAULT_OPTIONS)}
                     style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
                     Reset to default
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
-          </div>
+          </CardContent></Card>
 
           {/* Client Modal */}
           <ClientModal show={showClientModal} onClose={() => setShowClientModal(false)} onSave={handleClientModalSave} client={modalClient} isEditing={isEditingClient} defaultCountry={profile?.country} />
 
           {/* Client Details */}
-          <div className="glass-panel p-6 mb-6">
+          <Card className="mb-6"><CardContent className="p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="section-title" style={{ margin: 0 }}>Billed To</h3>
             </div>
@@ -2796,7 +2847,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     </span>
                   </div>
                   <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                    <input type="number" min="0" step="any" className="form-input"
+                    <Input type="number" min="0" step="any"
                       value={creditToApply || ''} placeholder="0"
                       onChange={e => {
                         const v = Math.max(0, Number(e.target.value) || 0);
@@ -2804,17 +2855,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                         setCreditToApply(Math.min(v, cap));
                       }}
                       style={{ width: 100, fontSize: '0.82rem', padding: '0.3rem 0.5rem' }} />
-                    <button type="button" className="btn btn-secondary"
+                    <Button type="button" variant="outline"
                       style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}
                       onClick={() => setCreditToApply(Math.min(clientCredit.available, Number(totals.total) || 0))}>
                       Apply full
-                    </button>
+                    </Button>
                     {creditToApply > 0 && (
-                      <button type="button" className="btn btn-secondary"
+                      <Button type="button" variant="outline"
                         style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', color: '#dc2626', borderColor: '#fca5a5' }}
                         onClick={() => setCreditToApply(0)}>
                         Skip
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -2834,9 +2885,9 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
 
             <div className="grid grid-cols-2 gap-4">
               <div className="form-group full-width" style={{ position: 'relative' }}>
-                <label className="form-label">Client Name</label>
+                <Label className="mb-1.5 block">Client Name</Label>
                 <div style={{ display: 'flex', gap: '0.4rem' }}>
-                  <input type="text" className="form-input" style={{ flex: 1 }} value={client.name} ref={clientNameRef}
+                  <Input type="text" style={{ flex: 1 }} value={client.name} ref={clientNameRef}
                     onChange={(e) => {
                       setClient({ ...client, name: e.target.value });
                       setSelectedClientId(null);
@@ -2878,33 +2929,36 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 )}
               </div>
               <div className="form-group full-width">
-                <label className="form-label">Billing Address</label>
-                <input type="text" className="form-input" value={client.address}
+                <Label className="mb-1.5 block">Billing Address</Label>
+                <Input type="text" value={client.address}
                   onChange={(e) => setClient({ ...client, address: e.target.value })} placeholder="Street address, locality" />
               </div>
               <div className="form-group">
-                <label className="form-label">Country</label>
-                <select className="form-input" value={client.country || profile?.country || 'India'}
-                  onChange={(e) => setClient({ ...client, country: e.target.value, state: '' })}>
-                  {(() => {
-                    const visible = getCountriesForRegion(getRegionMode());
-                    const cur = client.country || profile?.country;
-                    const out = [];
-                    if (cur && !visible.some(c => c.name === cur)) {
-                      out.push(<option key={cur} value={cur}>{cur}</option>);
-                    }
-                    return out.concat(visible.map(c => <option key={c.code} value={c.name}>{c.name}</option>));
-                  })()}
-                </select>
+                <Label className="mb-1.5 block">Country</Label>
+                <Select value={client.country || profile?.country || 'India'}
+                  onValueChange={(v) => setClient({ ...client, country: v, state: '' })}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(() => {
+                      const visible = getCountriesForRegion(getRegionMode());
+                      const cur = client.country || profile?.country;
+                      const out = [];
+                      if (cur && !visible.some(c => c.name === cur)) {
+                        out.push(<SelectItem key={cur} value={cur}>{cur}</SelectItem>);
+                      }
+                      return out.concat(visible.map(c => <SelectItem key={c.code} value={c.name}>{c.name}</SelectItem>));
+                    })()}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="form-group">
-                <label className="form-label">City</label>
-                <input type="text" className="form-input" value={client.city}
+                <Label className="mb-1.5 block">City</Label>
+                <Input type="text" value={client.city}
                   onChange={(e) => setClient({ ...client, city: e.target.value })} placeholder="e.g. Mumbai" />
               </div>
               <div className="form-group">
-                {(() => { const cc = getCountryConfig(client.country || profile?.country); return <label className="form-label">{cc.postalLabel}</label>; })()}
-                <input type="text" className="form-input" value={client.pin}
+                {(() => { const cc = getCountryConfig(client.country || profile?.country); return <Label className="mb-1.5 block">{cc.postalLabel}</Label>; })()}
+                <Input type="text" value={client.pin}
                   onChange={(e) => setClient({ ...client, pin: e.target.value })} placeholder="Postal / PIN code" />
               </div>
               {invoiceOptions.showState && (() => {
@@ -2912,14 +2966,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 const stateOpts = getStatesForCountry(client.country || profile?.country);
                 return (
                   <div className="form-group">
-                    <label className="form-label">{cc.stateLabel}</label>
+                    <Label className="mb-1.5 block">{cc.stateLabel}</Label>
                     {stateOpts.length > 0 ? (
-                      <select className="form-input" value={client.state} onChange={(e) => setClient({ ...client, state: e.target.value })}>
-                        <option value="">Select {cc.stateLabel}</option>
-                        {stateOpts.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
+                      <Select value={client.state || '__none__'} onValueChange={(v) => setClient({ ...client, state: v === '__none__' ? '' : v })}>
+                        <SelectTrigger className="w-full"><SelectValue placeholder={`Select ${cc.stateLabel}`} /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">Select {cc.stateLabel}</SelectItem>
+                          {stateOpts.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     ) : (
-                      <input type="text" className="form-input" value={client.state}
+                      <Input type="text" value={client.state}
                         onChange={(e) => setClient({ ...client, state: e.target.value })} placeholder={cc.stateLabel} />
                     )}
                   </div>
@@ -2929,47 +2986,50 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 const cc = getCountryConfig(client.country || profile?.country);
                 return (
                   <div className="form-group">
-                    <label className="form-label">{cc.taxIdLabel}</label>
-                    <input type="text" className="form-input" value={client.gstin}
+                    <Label className="mb-1.5 block">{cc.taxIdLabel}</Label>
+                    <Input type="text" value={client.gstin}
                       onChange={(e) => setClient({ ...client, gstin: e.target.value.toUpperCase() })} placeholder="Optional" maxLength={20} />
                   </div>
                 );
               })()}
             </div>
-          </div>
+          </CardContent></Card>
 
           {/* Invoice Details */}
-          <div className="glass-panel p-6 mb-6">
+          <Card className="mb-6"><CardContent className="p-6">
             <h3 className="section-title">Invoice Details</h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="form-group">
-                <label className="form-label">Invoice Number</label>
-                <input type="text" className="form-input" value={details.invoiceNumber}
+                <Label className="mb-1.5 block">Invoice Number</Label>
+                <Input type="text" value={details.invoiceNumber}
                   onChange={(e) => setDetails({ ...details, invoiceNumber: e.target.value })} />
               </div>
               <div className="form-group">
-                <label className="form-label">Invoice Date</label>
-                <input type="date" className="form-input" value={details.invoiceDate}
+                <Label className="mb-1.5 block">Invoice Date</Label>
+                <Input type="date" value={details.invoiceDate}
                   onChange={(e) => setDetails({ ...details, invoiceDate: e.target.value })} />
               </div>
               <div className="form-group">
-                <label className="form-label">Due Date</label>
-                <input type="date" className="form-input" value={details.dueDate}
+                <Label className="mb-1.5 block">Due Date</Label>
+                <Input type="date" value={details.dueDate}
                   onChange={(e) => setDetails({ ...details, dueDate: e.target.value })} />
               </div>
               {invoiceOptions.showPlaceOfSupply && (() => {
                 const posOpts = getStatesForCountry(profile?.country);
                 return (
                   <div className="form-group">
-                    <label className="form-label">Place of Supply</label>
+                    <Label className="mb-1.5 block">Place of Supply</Label>
                     {posOpts.length > 0 ? (
-                      <select className="form-input" value={details.placeOfSupply}
-                        onChange={(e) => setDetails({ ...details, placeOfSupply: e.target.value })}>
-                        <option value="">Defaults to Client State</option>
-                        {posOpts.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
+                      <Select value={details.placeOfSupply || '__none__'}
+                        onValueChange={(v) => setDetails({ ...details, placeOfSupply: v === '__none__' ? '' : v })}>
+                        <SelectTrigger className="w-full"><SelectValue placeholder="Defaults to Client State" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">Defaults to Client State</SelectItem>
+                          {posOpts.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     ) : (
-                      <input type="text" className="form-input" value={details.placeOfSupply}
+                      <Input type="text" value={details.placeOfSupply}
                         onChange={(e) => setDetails({ ...details, placeOfSupply: e.target.value })} placeholder="State / Region" />
                     )}
                   </div>
@@ -2977,8 +3037,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               })()}
               {invoiceType === 'credit-note' && (
                 <div className="form-group full-width">
-                  <label className="form-label">Original Invoice Reference</label>
-                  <input type="text" className="form-input" value={details.originalInvoiceRef}
+                  <Label className="mb-1.5 block">Original Invoice Reference</Label>
+                  <Input type="text" value={details.originalInvoiceRef}
                     onChange={(e) => setDetails({ ...details, originalInvoiceRef: e.target.value })} placeholder="e.g. INV/2025-26/0001" />
                 </div>
               )}
@@ -2996,34 +3056,37 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 {details.shipToSameAsBilling === false && (
                   <div className="grid grid-cols-2 gap-3" style={{ marginTop: '0.6rem' }}>
                     <div className="form-group full-width">
-                      <label className="form-label" style={{ fontSize: '0.78rem' }}>Shipping Address</label>
-                      <textarea className="form-input" rows={2} value={details.shippingAddress || ''}
+                      <Label className="mb-1.5 block" style={{ fontSize: '0.78rem' }}>Shipping Address</Label>
+                      <Textarea rows={2} value={details.shippingAddress || ''}
                         onChange={e => setDetails({ ...details, shippingAddress: e.target.value })}
                         placeholder="Delivery address / warehouse / consignee location" />
                     </div>
                     <div className="form-group">
-                      <label className="form-label" style={{ fontSize: '0.78rem' }}>Shipping City</label>
-                      <input type="text" className="form-input" value={details.shippingCity || ''}
+                      <Label className="mb-1.5 block" style={{ fontSize: '0.78rem' }}>Shipping City</Label>
+                      <Input type="text" value={details.shippingCity || ''}
                         onChange={e => setDetails({ ...details, shippingCity: e.target.value })} />
                     </div>
                     <div className="form-group">
-                      <label className="form-label" style={{ fontSize: '0.78rem' }}>Shipping PIN</label>
-                      <input type="text" className="form-input" value={details.shippingPin || ''}
+                      <Label className="mb-1.5 block" style={{ fontSize: '0.78rem' }}>Shipping PIN</Label>
+                      <Input type="text" value={details.shippingPin || ''}
                         onChange={e => setDetails({ ...details, shippingPin: e.target.value })}
                         placeholder="6-digit PIN" maxLength={6} />
                     </div>
                     <div className="form-group full-width">
-                      <label className="form-label" style={{ fontSize: '0.78rem' }}>Shipping State</label>
+                      <Label className="mb-1.5 block" style={{ fontSize: '0.78rem' }}>Shipping State</Label>
                       {(() => {
                         const posOpts = getStatesForCountry(profile?.country);
                         return posOpts.length > 0 ? (
-                          <select className="form-input" value={details.shippingState || ''}
-                            onChange={e => setDetails({ ...details, shippingState: e.target.value })}>
-                            <option value="">Same as billing state</option>
-                            {posOpts.map(s => <option key={s} value={s}>{s}</option>)}
-                          </select>
+                          <Select value={details.shippingState || '__none__'}
+                            onValueChange={v => setDetails({ ...details, shippingState: v === '__none__' ? '' : v })}>
+                            <SelectTrigger className="w-full"><SelectValue placeholder="Same as billing state" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none__">Same as billing state</SelectItem>
+                              {posOpts.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
                         ) : (
-                          <input type="text" className="form-input" value={details.shippingState || ''}
+                          <Input type="text" value={details.shippingState || ''}
                             onChange={e => setDetails({ ...details, shippingState: e.target.value })}
                             placeholder="Delivery state / region" />
                         );
@@ -3033,10 +3096,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 )}
               </div>
             </div>
-          </div>
+          </CardContent></Card>
 
           {/* Line Items */}
-          <div className="glass-panel p-6 mb-6">
+          <Card className="mb-6"><CardContent className="p-6">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
               <h3 className="section-title" style={{ margin: 0 }}>Line Items</h3>
               {showGST && (
@@ -3071,36 +3134,38 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 clampNonNeg={clampNonNeg}
               />
             ))}
-            <button className="btn btn-secondary mt-2" onClick={addItem}><Plus size={18} /> Add Item</button>
+            <Button variant="outline" className="mt-2" onClick={addItem}><Plus size={18} /> Add Item</Button>
 
             {/* v1.10.22 — invoice-level (whole-bill) discount. Sits below
                 the line items so it reads as "…and then take X off the
                 whole bill". Zero value = no line renders in the preview. */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: '0.75rem', flexWrap: 'wrap' }}>
               <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Discount on total (whole bill)</label>
-              <input type="number" min="0" step="any" className="form-input"
+              <Input type="number" min="0" step="any"
                 value={invoiceOptions.invoiceDiscountValue || ''}
                 onChange={(e) => setInvoiceOptions(prev => ({ ...prev, invoiceDiscountValue: clampNonNeg(e.target.value) }))}
                 style={{ width: 100 }} placeholder="0" />
-              <select className="form-input"
+              <Select
                 value={invoiceOptions.invoiceDiscountType === 'percent' ? 'percent' : 'fixed'}
-                onChange={(e) => setInvoiceOptions(prev => ({ ...prev, invoiceDiscountType: e.target.value }))}
-                style={{ width: 90 }}>
-                <option value="fixed">₹ (fixed)</option>
-                <option value="percent">% of total</option>
-              </select>
+                onValueChange={(v) => setInvoiceOptions(prev => ({ ...prev, invoiceDiscountType: v }))}>
+                <SelectTrigger style={{ width: 90 }}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="fixed">₹ (fixed)</SelectItem>
+                  <SelectItem value="percent">% of total</SelectItem>
+                </SelectContent>
+              </Select>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
                 Applied after tax. For GST-compliant pre-tax discount, use per-line discount instead.
               </span>
             </div>
-          </div>
+          </CardContent></Card>
 
           {/* Terms */}
-          <div className="glass-panel p-6 mb-6">
+          <Card className="mb-6"><CardContent className="p-6">
             <h3 className="section-title">Terms & Conditions</h3>
             <div style={{ display: 'grid', gridTemplateColumns: termsTemplates.length > 0 ? '1fr 1fr' : '1fr', gap: '0.75rem', marginBottom: '0.5rem' }}>
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Insert preset (by business type)</label>
+                <Label className="mb-1.5 block">Insert preset (by business type)</Label>
                 <select className="form-input" defaultValue=""
                   onChange={(e) => {
                     if (!e.target.value) return;
@@ -3130,66 +3195,69 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               </div>
               {termsTemplates.length > 0 && (
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label">Load saved template</label>
-                  <select className="form-input" value={selectedTermsId} onChange={(e) => handleTermsSelect(e.target.value)}>
-                    <option value="">— Custom —</option>
-                    {termsTemplates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  </select>
+                  <Label className="mb-1.5 block">Load saved template</Label>
+                  <Select value={selectedTermsId || '__none__'} onValueChange={(v) => handleTermsSelect(v === '__none__' ? '' : v)}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="— Custom —" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">— Custom —</SelectItem>
+                      {termsTemplates.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
             </div>
             <div className="form-group">
-              <label className="form-label">Terms (appears on invoice — supports rich formatting)</label>
+              <Label className="mb-1.5 block">Terms (appears on invoice — supports rich formatting)</Label>
               <RichEditor toolbar value={customTerms}
                 onChange={(v) => { setCustomTerms(v); setSelectedTermsId(''); }}
                 placeholder="Enter or paste your terms & conditions..." />
             </div>
             <div className="form-group">
-              <label className="form-label">Notes / Remarks (optional)</label>
+              <Label className="mb-1.5 block">Notes / Remarks (optional)</Label>
               <RichEditor toolbar value={customNotes}
                 onChange={(v) => setCustomNotes(v)}
                 placeholder="Project details, special instructions, additional notes..." />
             </div>
             <div className="form-group" style={{ background: '#fefce8', border: '1px dashed #ca8a04', borderRadius: 8, padding: '0.75rem 1rem' }}>
-              <label className="form-label" style={{ color: '#92400e', fontSize: '0.78rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Label className="mb-1.5 block" style={{ color: '#92400e', fontSize: '0.78rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v4m0 4h.01"/></svg>
                 Private Note (not shown on invoice)
-              </label>
-              <textarea rows="2" className="form-input" value={internalNote}
+              </Label>
+              <Textarea rows="2" value={internalNote}
                 onChange={(e) => setInternalNote(e.target.value)}
                 style={{ background: '#fffef5', fontSize: '0.82rem' }}
                 placeholder="e.g. Client asked for 15-day credit, follow up on 20th, referred by Ravi..." />
             </div>
-          </div>
+          </CardContent></Card>
 
           {/* Extra Sections */}
-          <div className="glass-panel p-6 mb-6">
+          <Card className="mb-6"><CardContent className="p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="section-title" style={{ margin: 0 }}>Additional Pages / Sections</h3>
-              <button type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+              <Button type="button" variant="outline" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
                 onClick={() => setExtraSections(prev => [...prev, { id: Date.now().toString(), title: '', content: '' }])}>
                 <Plus size={15} /> Add Section
-              </button>
+              </Button>
             </div>
-            <p className="text-muted" style={{ fontSize: '0.8rem', marginBottom: '1rem' }}>
+            <p className="text-muted-foreground" style={{ fontSize: '0.8rem', marginBottom: '1rem' }}>
               Add extra sections that appear after the invoice footer. You can paste formatted HTML content (bold, lists, tables, etc.).
             </p>
             {extraSections.length === 0 ? (
-              <p className="text-muted" style={{ fontSize: '0.85rem' }}>No extra sections. Click "Add Section" to create one.</p>
+              <p className="text-muted-foreground" style={{ fontSize: '0.85rem' }}>No extra sections. Click "Add Section" to create one.</p>
             ) : (
               extraSections.map((section, idx) => (
                 <div key={section.id} className="extra-section-editor">
                   <div className="flex gap-2 items-center mb-2">
-                    <input type="text" className="form-input" value={section.title}
+                    <Input type="text" value={section.title}
                       onChange={(e) => setExtraSections(prev => prev.map(s => s.id === section.id ? { ...s, title: e.target.value } : s))}
                       placeholder="Section title (e.g. Scope of Work, Delivery Timeline)" style={{ flex: 1 }} />
-                    <button className="icon-btn" onClick={() => {
+                    <Button variant="ghost" size="icon" className="size-7" onClick={() => {
                       if (idx > 0) setExtraSections(prev => { const arr = [...prev]; [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; return arr; });
-                    }} title="Move up" disabled={idx === 0}><ChevronUp size={14} /></button>
-                    <button className="icon-btn" onClick={() => {
+                    }} title="Move up" disabled={idx === 0}><ChevronUp size={14} /></Button>
+                    <Button variant="ghost" size="icon" className="size-7" onClick={() => {
                       if (idx < extraSections.length - 1) setExtraSections(prev => { const arr = [...prev]; [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]]; return arr; });
-                    }} title="Move down" disabled={idx === extraSections.length - 1}><ChevronDown size={14} /></button>
-                    <button className="icon-btn icon-btn-red" onClick={() => setExtraSections(prev => prev.filter(s => s.id !== section.id))} title="Remove"><Trash2 size={14} /></button>
+                    }} title="Move down" disabled={idx === extraSections.length - 1}><ChevronDown size={14} /></Button>
+                    <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => setExtraSections(prev => prev.filter(s => s.id !== section.id))} title="Remove"><Trash2 size={14} /></Button>
                   </div>
                   <div className="form-group" style={{ marginBottom: '0.5rem' }}>
                     <RichEditor
@@ -3200,7 +3268,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 </div>
               ))
             )}
-          </div>
+          </CardContent></Card>
         </div>
 
         {/* Live Preview — visually hidden in focus mode (v1.10.22) but
@@ -3213,7 +3281,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             dimensions so html2canvas can snapshot it, but it's invisible
             to the user and out of the flex flow (so the editor still
             takes the full viewport width in focus mode). */}
-        <div className="preview-pane" style={previewCollapsed
+        <div className="preview-pane" ref={previewPaneRef} style={previewCollapsed
           ? { position: 'absolute', left: '-99999px', top: 0, width: '794px', pointerEvents: 'none', opacity: 0 }
           : undefined}>
           <div className="preview-pane-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -3230,7 +3298,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 onClick={() => setPreviewZoom(z => Math.min(200, z + 10))}>+</button>
               <button type="button" className="btn btn-secondary" title="Reset to fit"
                 style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem' }}
-                onClick={() => setPreviewZoom(100)}>Fit</button>
+                onClick={fitPreview}>Fit</button>
             </span>
           </div>
           <div className="preview-scaler" style={{ transform: `scale(${previewZoom / 100})`, transformOrigin: 'top left' }}>
@@ -3243,27 +3311,27 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
 
       {/* P2 #32 — 3-option leave modal. Replaces the previous confusing
           browser confirm() where OK=save was counterintuitive. */}
-      {leaveModal && (
-        <div className="modal-overlay" onClick={leaveActions.cancel}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '460px' }}>
-            <h3 style={{ marginTop: 0 }}>Unsaved changes</h3>
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-              This invoice has changes that haven't been saved yet. What do you want to do?
-            </p>
-            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-              <button className="btn btn-secondary" onClick={leaveActions.cancel}>
-                Keep editing
-              </button>
-              <button className="btn btn-secondary" style={{ color: '#dc2626', borderColor: '#fca5a5' }} onClick={leaveActions.discardAndExit}>
-                Discard &amp; leave
-              </button>
-              <button className="btn btn-primary" onClick={leaveActions.saveAndExit}>
-                Save &amp; leave
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog open={!!leaveModal} onOpenChange={(o) => { if (!o) leaveActions.cancel(); }}>
+        <DialogContent className="sm:max-w-[460px]">
+          <DialogHeader>
+            <DialogTitle>Unsaved changes</DialogTitle>
+          </DialogHeader>
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+            This invoice has changes that haven't been saved yet. What do you want to do?
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={leaveActions.cancel}>
+              Keep editing
+            </Button>
+            <Button variant="outline" style={{ color: '#dc2626', borderColor: '#fca5a5' }} onClick={leaveActions.discardAndExit}>
+              Discard &amp; leave
+            </Button>
+            <Button onClick={leaveActions.saveAndExit}>
+              Save &amp; leave
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

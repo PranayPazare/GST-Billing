@@ -71,7 +71,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '5mb' }));
 
 // Ensure data directory and sub-directories exist
-const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases'];
+const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'batches'];
 for (const dir of DIRS) {
   const dirPath = path.join(DATA_DIR, dir);
   if (!fs.existsSync(dirPath)) fs.mkdirSync(dirPath, { recursive: true });
@@ -345,6 +345,83 @@ app.delete('/api/products/:id', (req, res) => {
   const filePath = path.join(DATA_DIR, 'products', safeFileName(req.params.id) + '.json');
   deleteFile(filePath);
   res.json({ success: true });
+});
+
+// ========================
+// BATCHES (pharmacy: batch no + expiry + MRP per batch)
+// ========================
+// A batch is stock-bearing; a product (drug master) can have many batches.
+// Displayed stock for a product = sum of its batches' qty. Billing/dispense
+// picks the batch with the earliest expiry that still has stock (FEFO) and
+// never dispenses expired stock — a hard pharmacy/legal rule, not a preference.
+app.get('/api/batches', (req, res) => {
+  const batches = readAllFromDir('batches');
+  // Earliest-expiry first so the client can show FEFO order directly.
+  batches.sort((a, b) => new Date(a.expiryDate || '9999-12-31') - new Date(b.expiryDate || '9999-12-31'));
+  res.json(batches);
+});
+
+app.post('/api/batches', (req, res) => {
+  const batch = req.body;
+  if (!batch || !batch.productId) return errRes(res, 400, 'bad-request');
+  if (!batch.id) batch.id = 'batch_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
+  const filePath = path.join(DATA_DIR, 'batches', safeFileName(batch.id) + '.json');
+  writeJSON(filePath, batch);
+  res.json({ success: true, id: batch.id });
+});
+
+app.delete('/api/batches/:id', (req, res) => {
+  const filePath = path.join(DATA_DIR, 'batches', safeFileName(req.params.id) + '.json');
+  deleteFile(filePath);
+  res.json({ success: true });
+});
+
+// FEFO dispense — consume `qty` units of a product from its batches,
+// earliest expiry first, skipping expired ones. Done server-side so the
+// decrement is atomic under Node's single-threaded synchronous handlers
+// (two counters can't double-spend the same batch). Returns which batches
+// were consumed and at what MRP so the caller can build the bill line(s).
+app.post('/api/batches/dispense', (req, res) => {
+  const { productId, qty } = req.body || {};
+  const need = Number(qty);
+  if (!productId || !Number.isFinite(need) || need <= 0) return errRes(res, 400, 'bad-request');
+
+  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD, server-local
+  const all = readAllFromDir('batches').filter(b => b.productId === productId);
+
+  // Available = has stock AND not past expiry. FEFO = earliest expiry first.
+  const usable = all
+    .filter(b => Number(b.qty) > 0 && String(b.expiryDate || '9999-12-31') >= today)
+    .sort((a, b) => String(a.expiryDate || '9999-12-31').localeCompare(String(b.expiryDate || '9999-12-31')));
+
+  const totalUsable = usable.reduce((s, b) => s + Number(b.qty), 0);
+  if (totalUsable < need) {
+    const totalExpired = all
+      .filter(b => Number(b.qty) > 0 && String(b.expiryDate || '9999-12-31') < today)
+      .reduce((s, b) => s + Number(b.qty), 0);
+    return res.status(409).json({
+      error: 'Insufficient in-date stock',
+      code: 'insufficient-stock',
+      available: totalUsable,
+      expiredBlocked: totalExpired,
+      requested: need,
+    });
+  }
+
+  // Consume across batches, decrement and persist.
+  let remaining = need;
+  const consumed = [];
+  for (const b of usable) {
+    if (remaining <= 0) break;
+    const take = Math.min(Number(b.qty), remaining);
+    b.qty = Number(b.qty) - take;
+    remaining -= take;
+    writeJSON(path.join(DATA_DIR, 'batches', safeFileName(b.id) + '.json'), b);
+    consumed.push({ batchNo: b.batchNo, expiryDate: b.expiryDate, mrp: Number(b.mrp) || 0, qtyUsed: take });
+  }
+
+  const amount = consumed.reduce((s, c) => s + c.mrp * c.qtyUsed, 0);
+  res.json({ success: true, consumed, dispensedQty: need, amount });
 });
 
 // ========================

@@ -3,6 +3,7 @@ import path from 'path'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // __dirname equivalent for ES modules. Used to resolve absolute paths
@@ -33,8 +34,16 @@ export default defineConfig({
   // and dist/ output paths keep working.
   root: path.resolve(__dirname, 'src'),
   publicDir: path.resolve(__dirname, 'public'),
+  resolve: {
+    alias: {
+      // shadcn convention: '@' → src (Vite root is src/). Lets ui components
+      // import via '@/lib/utils' and '@/components/ui/*'.
+      '@': path.resolve(__dirname, 'src'),
+    },
+  },
   plugins: [
     react(),
+    tailwindcss(),
     VitePWA({
       // v1.10.2 — Prior 'autoUpdate' triggered an immediate location.reload()
       // via main.jsx's onNeedRefresh handler → cashier mid-invoice would
@@ -45,11 +54,11 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'og-preview.png'],
       manifest: {
-        name: 'Free GST Billing Software',
-        short_name: 'GST Billing',
+        name: 'MediBill — Pharmacy Billing',
+        short_name: 'MediBill',
         description: 'Open-source, offline GST invoicing for India and 21 other countries. Tax invoices, GSTR-1 / GSTR-3B / GSTR-2B, TDS / TCS, multi-currency, multi-account payments, recurring billing. Your data stays on your computer. Free forever.',
-        theme_color: '#1e40af',
-        background_color: '#f8fafc',
+        theme_color: '#1B3A24',
+        background_color: '#F1F6F2',
         display: 'standalone',
         // display_override gives Edge / Chrome the option to render in a
         // tighter "Window Controls Overlay" mode (the title bar disappears,

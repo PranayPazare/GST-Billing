@@ -4,6 +4,14 @@ import HelpButton from './HelpButton';
 import { getAllPurchases, savePurchase, deletePurchase } from '../store';
 import { formatCurrency, calculateRoundOff, getFYOptions } from '../utils';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // v1.10.22 — Purchase-bill OCR modal. Lazy-loaded because tesseract.js is
 // ~2MB gzipped; we only pay the download cost when the user actually
@@ -54,6 +62,8 @@ function calcPurchaseTotal(items, applyRoundOff = false) {
 }
 
 // v1.10.6 — audit L4: local copy removed, imported from utils above.
+
+const TAX_OPTIONS = ['0', '0.1', '0.25', '3', '5', '12', '18', '28'];
 
 export default function PurchaseBills() {
   const [purchases, setPurchases] = useState([]);
@@ -222,7 +232,7 @@ export default function PurchaseBills() {
     const focusKey = 'new-' + Date.now();
     setForm(prev => ({ ...prev, items: [...prev.items, { ...emptyItem, _focusKey: focusKey }] }));
     requestAnimationFrame(() => {
-      const el = document.querySelector(`[data-focus-key="${focusKey}"] input.form-input`);
+      const el = document.querySelector(`[data-focus-key="${focusKey}"] input`);
       if (el) el.focus();
     });
   };
@@ -253,11 +263,11 @@ export default function PurchaseBills() {
 
   return (
     <div className="dashboard-container">
-      <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="flex items-start justify-between gap-4 mb-6">
+        <div className="flex items-center gap-1.5">
           <div>
-            <h1 className="page-title">Purchase Bills</h1>
-            <p className="page-subtitle">Track supplier invoices for ITC claims in GSTR-3B</p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Purchase Bills</h1>
+            <p className="text-sm text-muted-foreground">Track supplier invoices for ITC claims in GSTR-3B</p>
           </div>
           <HelpButton title="Purchase Bills — how to use">
             <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
@@ -270,11 +280,11 @@ export default function PurchaseBills() {
           </HelpButton>
         </div>
         <div className="flex gap-2">
-          <button className="btn btn-secondary" onClick={exportCSV}><Download size={16} /> Export CSV</button>
-          <button className="btn btn-secondary" onClick={() => setShowOCR(true)} title="Extract fields from a bill photo/scan">
-            <Wand2 size={16} /> Import from image (OCR)
-          </button>
-          <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Purchase</button>
+          <Button variant="outline" onClick={exportCSV}><Download className="size-4" /> Export CSV</Button>
+          <Button variant="outline" onClick={() => setShowOCR(true)} title="Extract fields from a bill photo/scan">
+            <Wand2 className="size-4" /> Import from image (OCR)
+          </Button>
+          <Button onClick={openAdd}><Plus className="size-4" /> Add Purchase</Button>
         </div>
       </div>
 
@@ -302,240 +312,255 @@ export default function PurchaseBills() {
       </div>
 
       {/* Filters */}
-      <div className="glass-panel p-4 mb-6">
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div className="search-box" style={{ maxWidth: '300px' }}>
-            <Search size={16} className="search-icon" />
-            <input type="text" placeholder="Search supplier, invoice..." value={search}
-              onChange={e => setSearch(e.target.value)} className="search-input" />
+      <Card className="mb-6">
+        <CardContent className="py-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative w-full max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input className="pl-9" placeholder="Search supplier, invoice..." value={search}
+                onChange={e => setSearch(e.target.value)} />
+            </div>
+            <Select value={fyFilter} onValueChange={setFyFilter}>
+              <SelectTrigger className="w-full sm:w-56"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {fyOptions.map(fy => <SelectItem key={fy.value} value={fy.value}>{fy.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {search && (
+              <Button variant="ghost" size="icon" className="size-7" onClick={() => setSearch('')}><X className="size-4" /></Button>
+            )}
           </div>
-          <select className="filter-select" value={fyFilter} onChange={e => setFyFilter(e.target.value)}>
-            {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
-          </select>
-          {search && (
-            <button className="icon-btn icon-btn-red" onClick={() => setSearch('')}><X size={15} /></button>
-          )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Add/Edit Modal */}
-      {showForm && (
-        <div className="modal-overlay" onClick={closeForm}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '720px' }}>
-            <h3 className="section-title">{editingId ? 'Edit Purchase Bill' : 'Add Purchase Bill'}</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-group">
-                <label className="form-label">Date *</label>
-                <input type="date" className="form-input" value={form.date} onChange={e => updateField('date', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Payment Status</label>
-                <select className="form-input" value={form.paymentStatus} onChange={e => updateField('paymentStatus', e.target.value)}>
-                  {PAYMENT_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Supplier Name *</label>
-                <input type="text" className="form-input" value={form.supplierName}
-                  onChange={e => updateField('supplierName', e.target.value)} placeholder="Vendor / Supplier name" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Supplier GSTIN</label>
-                <input type="text" className="form-input" value={form.supplierGstin}
-                  onChange={e => updateField('supplierGstin', e.target.value)} placeholder="15-digit GSTIN" maxLength={15} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Invoice Number *</label>
-                <input type="text" className="form-input" value={form.invoiceNumber}
-                  onChange={e => updateField('invoiceNumber', e.target.value)} placeholder="Supplier invoice no." />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Note (optional)</label>
-                <input type="text" className="form-input" value={form.note}
-                  onChange={e => updateField('note', e.target.value)} placeholder="Any note..." />
-              </div>
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={!!form.interstate}
-                    onChange={e => updateField('interstate', e.target.checked)}
-                    style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
-                  <span>
-                    <strong>Inter-state purchase</strong> — supplier charged IGST (different state)
-                    <span style={{ color: '#94a3b8', fontSize: '0.72rem', display: 'block' }}>
-                      Routes ITC to IGST in GSTR-3B instead of CGST + SGST. Tip: first 2 digits of supplier GSTIN = their state code.
-                    </span>
-                  </span>
-                </label>
-              </div>
+      <Dialog open={showForm} onOpenChange={o => { if (!o) closeForm(); }}>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{editingId ? 'Edit Purchase Bill' : 'Add Purchase Bill'}</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label className="mb-1.5 block">Date *</Label>
+              <Input type="date" value={form.date} onChange={e => updateField('date', e.target.value)} />
             </div>
-
-            {/* Items */}
-            <h4 style={{ marginTop: '1rem', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Items</h4>
-            {form.items.map((item, idx) => (
-              <div key={idx} data-focus-key={item._focusKey} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                <div className="form-group" style={{ flex: 2, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">Name</label>}
-                  <input type="text" className="form-input" value={item.name}
-                    onChange={e => updateItem(idx, 'name', e.target.value)} placeholder="Item name" />
-                </div>
-                <div className="form-group" style={{ flex: 1, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">HSN</label>}
-                  <input type="text" className="form-input" value={item.hsn}
-                    onChange={e => updateItem(idx, 'hsn', e.target.value)} placeholder="HSN" />
-                </div>
-                <div className="form-group" style={{ flex: 0.7, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">Qty</label>}
-                  {/* v1.6.8 (P2 #30): decimal quantity for 2.5 kg / 0.5 hr / etc. */}
-                  <input type="number" className="form-input" value={item.quantity} min="0" step="any"
-                    onChange={e => updateItem(idx, 'quantity', e.target.value)} />
-                </div>
-                <div className="form-group" style={{ flex: 1, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">Rate</label>}
-                  <input type="number" className="form-input" value={item.rate} min="0" step="any"
-                    onChange={e => updateItem(idx, 'rate', e.target.value)} />
-                </div>
-                <div className="form-group" style={{ flex: 0.75, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">Tax %</label>}
-                  {/* v1.6.8 (P2 #29): "Other…" for jeweller 3% / diamond 0.25% /
-                       agriculture 0.1% and any bespoke rate. */}
-                  <select className="form-input" value={
-                    ['0','0.1','0.25','3','5','12','18','28'].includes(String(item.taxPercent)) ? String(item.taxPercent) : '__custom__'
-                  } onChange={e => {
-                    if (e.target.value === '__custom__') {
-                      const v = window.prompt('Custom tax rate (%):', String(item.taxPercent || 0));
-                      const n = parseFloat(v);
-                      if (Number.isFinite(n) && n >= 0 && n <= 100) updateItem(idx, 'taxPercent', n);
-                    } else {
-                      updateItem(idx, 'taxPercent', e.target.value);
-                    }
-                  }}>
-                    <option value="0">0%</option>
-                    <option value="0.1">0.1%</option>
-                    <option value="0.25">0.25%</option>
-                    <option value="3">3%</option>
-                    <option value="5">5%</option>
-                    <option value="12">12%</option>
-                    <option value="18">18%</option>
-                    <option value="28">28%</option>
-                    <option value="__custom__">Other…{['0','0.1','0.25','3','5','12','18','28'].includes(String(item.taxPercent)) ? '' : ` (${item.taxPercent}%)`}</option>
-                  </select>
-                </div>
-                <div className="form-group" style={{ flex: 0.7, margin: 0 }}>
-                  {idx === 0 && <label className="form-label" title="Compensation Cess — for tobacco, aerated, motor vehicles, coal, etc.">Cess %</label>}
-                  <input type="number" className="form-input" value={item.cessPercent ?? 0} min="0" step="any"
-                    onChange={e => updateItem(idx, 'cessPercent', e.target.value)} />
-                </div>
-                <div style={{ flex: '0 0 auto', marginBottom: idx === 0 ? 0 : 0 }}>
-                  {form.items.length > 1 && (
-                    <button className="icon-btn icon-btn-red" onClick={() => removeItem(idx)} title="Remove"><Trash2 size={15} /></button>
-                  )}
-                </div>
-              </div>
-            ))}
-            <button className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', marginTop: '0.25rem' }}
-              onClick={addItem}><Plus size={14} /> Add Item</button>
-
-            <div style={{ marginTop: '1rem', padding: '0.75rem', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: '0.85rem' }}>
-              <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span>Taxable: <strong>{formatCurrency(formTotals.taxable)}</strong></span>
-                <span>Tax: <strong>{formatCurrency(formTotals.tax)}</strong></span>
-                {formTotals.cess > 0 && (
-                  <span>Cess: <strong>{formatCurrency(formTotals.cess)}</strong></span>
-                )}
-                {form.applyRoundOff && (
-                  <span style={{ color: '#475569' }}>
-                    Round-off: <strong>{(formTotals.roundOff >= 0 ? '+' : '') + formatCurrency(formTotals.roundOff)}</strong>
-                  </span>
-                )}
-                <span>Total: <strong>{formatCurrency(formTotals.finalTotal)}</strong></span>
-              </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', cursor: 'pointer', marginTop: '0.6rem', color: '#475569' }}>
-                <input type="checkbox" checked={!!form.applyRoundOff}
-                  onChange={e => updateField('applyRoundOff', e.target.checked)}
-                  style={{ width: 14, height: 14, accentColor: 'var(--primary)' }} />
+            <div>
+              <Label className="mb-1.5 block">Payment Status</Label>
+              <Select value={form.paymentStatus} onValueChange={v => updateField('paymentStatus', v)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Supplier Name *</Label>
+              <Input value={form.supplierName}
+                onChange={e => updateField('supplierName', e.target.value)} placeholder="Vendor / Supplier name" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Supplier GSTIN</Label>
+              <Input value={form.supplierGstin}
+                onChange={e => updateField('supplierGstin', e.target.value)} placeholder="15-digit GSTIN" maxLength={15} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Invoice Number *</Label>
+              <Input value={form.invoiceNumber}
+                onChange={e => updateField('invoiceNumber', e.target.value)} placeholder="Supplier invoice no." />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Note (optional)</Label>
+              <Input value={form.note}
+                onChange={e => updateField('note', e.target.value)} placeholder="Any note..." />
+            </div>
+            <div className="col-span-2">
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!form.interstate}
+                  onChange={e => updateField('interstate', e.target.checked)}
+                  style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
                 <span>
-                  <strong>Apply round-off</strong> — round the grand total to the nearest rupee.
-                  Use when the supplier's bill is rounded (e.g. ₹1,234.56 → ₹1,235). Off by default —
-                  most suppliers' totals already match what's calculated from line items.
+                  <strong>Inter-state purchase</strong> — supplier charged IGST (different state)
+                  <span className="text-muted-foreground" style={{ fontSize: '0.72rem', display: 'block' }}>
+                    Routes ITC to IGST in GSTR-3B instead of CGST + SGST. Tip: first 2 digits of supplier GSTIN = their state code.
+                  </span>
                 </span>
               </label>
             </div>
-
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
-            </div>
           </div>
-        </div>
-      )}
+
+          {/* Items */}
+          <h4 style={{ marginTop: '1rem', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Items</h4>
+          {form.items.map((item, idx) => (
+            <div key={idx} data-focus-key={item._focusKey} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div style={{ flex: 2, margin: 0 }}>
+                {idx === 0 && <Label className="mb-1.5 block">Name</Label>}
+                <Input value={item.name}
+                  onChange={e => updateItem(idx, 'name', e.target.value)} placeholder="Item name" />
+              </div>
+              <div style={{ flex: 1, margin: 0 }}>
+                {idx === 0 && <Label className="mb-1.5 block">HSN</Label>}
+                <Input value={item.hsn}
+                  onChange={e => updateItem(idx, 'hsn', e.target.value)} placeholder="HSN" />
+              </div>
+              <div style={{ flex: 0.7, margin: 0 }}>
+                {idx === 0 && <Label className="mb-1.5 block">Qty</Label>}
+                {/* v1.6.8 (P2 #30): decimal quantity for 2.5 kg / 0.5 hr / etc. */}
+                <Input type="number" value={item.quantity} min="0" step="any"
+                  onChange={e => updateItem(idx, 'quantity', e.target.value)} />
+              </div>
+              <div style={{ flex: 1, margin: 0 }}>
+                {idx === 0 && <Label className="mb-1.5 block">Rate</Label>}
+                <Input type="number" value={item.rate} min="0" step="any"
+                  onChange={e => updateItem(idx, 'rate', e.target.value)} />
+              </div>
+              <div style={{ flex: 0.75, margin: 0 }}>
+                {idx === 0 && <Label className="mb-1.5 block">Tax %</Label>}
+                {/* v1.6.8 (P2 #29): "Other…" for jeweller 3% / diamond 0.25% /
+                     agriculture 0.1% and any bespoke rate. */}
+                <Select value={
+                  TAX_OPTIONS.includes(String(item.taxPercent)) ? String(item.taxPercent) : '__custom__'
+                } onValueChange={v => {
+                  if (v === '__custom__') {
+                    const val = window.prompt('Custom tax rate (%):', String(item.taxPercent || 0));
+                    const n = parseFloat(val);
+                    if (Number.isFinite(n) && n >= 0 && n <= 100) updateItem(idx, 'taxPercent', n);
+                  } else {
+                    updateItem(idx, 'taxPercent', v);
+                  }
+                }}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">0%</SelectItem>
+                    <SelectItem value="0.1">0.1%</SelectItem>
+                    <SelectItem value="0.25">0.25%</SelectItem>
+                    <SelectItem value="3">3%</SelectItem>
+                    <SelectItem value="5">5%</SelectItem>
+                    <SelectItem value="12">12%</SelectItem>
+                    <SelectItem value="18">18%</SelectItem>
+                    <SelectItem value="28">28%</SelectItem>
+                    <SelectItem value="__custom__">Other…{TAX_OPTIONS.includes(String(item.taxPercent)) ? '' : ` (${item.taxPercent}%)`}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div style={{ flex: 0.7, margin: 0 }}>
+                {idx === 0 && <Label className="mb-1.5 block" title="Compensation Cess — for tobacco, aerated, motor vehicles, coal, etc.">Cess %</Label>}
+                <Input type="number" value={item.cessPercent ?? 0} min="0" step="any"
+                  onChange={e => updateItem(idx, 'cessPercent', e.target.value)} />
+              </div>
+              <div style={{ flex: '0 0 auto' }}>
+                {form.items.length > 1 && (
+                  <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => removeItem(idx)} title="Remove"><Trash2 className="size-4" /></Button>
+                )}
+              </div>
+            </div>
+          ))}
+          <div>
+            <Button variant="outline" size="sm" onClick={addItem}><Plus className="size-4" /> Add Item</Button>
+          </div>
+
+          <div className="mt-4 rounded-lg bg-muted p-3 text-sm">
+            <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <span>Taxable: <strong>{formatCurrency(formTotals.taxable)}</strong></span>
+              <span>Tax: <strong>{formatCurrency(formTotals.tax)}</strong></span>
+              {formTotals.cess > 0 && (
+                <span>Cess: <strong>{formatCurrency(formTotals.cess)}</strong></span>
+              )}
+              {form.applyRoundOff && (
+                <span className="text-muted-foreground">
+                  Round-off: <strong>{(formTotals.roundOff >= 0 ? '+' : '') + formatCurrency(formTotals.roundOff)}</strong>
+                </span>
+              )}
+              <span>Total: <strong>{formatCurrency(formTotals.finalTotal)}</strong></span>
+            </div>
+            <label className="text-muted-foreground" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', cursor: 'pointer', marginTop: '0.6rem' }}>
+              <input type="checkbox" checked={!!form.applyRoundOff}
+                onChange={e => updateField('applyRoundOff', e.target.checked)}
+                style={{ width: 14, height: 14, accentColor: 'var(--primary)' }} />
+              <span>
+                <strong>Apply round-off</strong> — round the grand total to the nearest rupee.
+                Use when the supplier's bill is rounded (e.g. ₹1,234.56 → ₹1,235). Off by default —
+                most suppliers' totals already match what's calculated from line items.
+              </span>
+            </label>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={closeForm}>Cancel</Button>
+            <Button onClick={handleSave}><Save className="size-4" /> {editingId ? 'Update' : 'Save'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Purchase Table */}
-      <div className="glass-panel">
-        <div className="table-header"><h3>Purchase Records</h3></div>
-        {filtered.length === 0 ? (
-          <div className="empty-state">
-            <ShoppingCart size={48} />
-            <p>{purchases.length === 0 ? 'No purchase bills recorded yet.' : 'No purchases match your filters.'}</p>
-            {purchases.length === 0 && <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Purchase</button>}
-          </div>
-        ) : (
-          <div className="table-scroll">
-            <table className="data-table" style={{ minWidth: '800px' }}>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Supplier</th>
-                  <th>GSTIN</th>
-                  <th>Invoice No</th>
-                  <th style={{ textAlign: 'right' }}>Taxable</th>
-                  <th style={{ textAlign: 'right' }}>Tax</th>
-                  <th style={{ textAlign: 'right' }}>Total</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(p => {
-                  const t = calcPurchaseTotal(p.items, !!p.applyRoundOff);
-                  return (
-                    <tr key={p.id}>
-                      <td className="text-muted">{p.date ? new Date(p.date).toLocaleDateString('en-IN') : ''}</td>
-                      <td className="font-medium">{p.supplierName}</td>
-                      <td className="text-muted" style={{ fontSize: '0.78rem' }}>{p.supplierGstin || '-'}</td>
-                      <td><span className="invoice-badge">{p.invoiceNumber}</span></td>
-                      <td style={{ textAlign: 'right' }}>{formatCurrency(t.taxable)}</td>
-                      <td style={{ textAlign: 'right' }} className="text-muted">{formatCurrency(t.tax)}</td>
-                      <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(t.finalTotal)}</td>
-                      <td>
-                        <span style={{
-                          padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 600,
-                          background: p.paymentStatus === 'Paid' ? '#ecfdf5' : p.paymentStatus === 'Partial' ? '#f5f3ff' : '#fffbeb',
-                          color: p.paymentStatus === 'Paid' ? '#059669' : p.paymentStatus === 'Partial' ? '#8b5cf6' : '#f59e0b',
-                        }}>{p.paymentStatus || 'Unpaid'}</span>
-                      </td>
-                      <td>
-                        <div className="table-actions">
-                          <button className="icon-btn icon-btn-blue" onClick={() => openEdit(p)} title="Edit"><Edit3 size={15} /></button>
-                          <button className="icon-btn icon-btn-red" onClick={() => handleDelete(p.id)} title="Delete"><Trash2 size={15} /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                  <td colSpan={4}>Total</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(totalStats.taxable)}</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(totalStats.tax)}</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(totalStats.total)}</td>
-                  <td colSpan={2}></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        )}
-      </div>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Purchase Records</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+              <ShoppingCart className="size-12" />
+              <p>{purchases.length === 0 ? 'No purchase bills recorded yet.' : 'No purchases match your filters.'}</p>
+              {purchases.length === 0 && <Button onClick={openAdd}><Plus className="size-4" /> Add Purchase</Button>}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table style={{ minWidth: '800px' }}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Supplier</TableHead>
+                    <TableHead>GSTIN</TableHead>
+                    <TableHead>Invoice No</TableHead>
+                    <TableHead className="text-right">Taxable</TableHead>
+                    <TableHead className="text-right">Tax</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map(p => {
+                    const t = calcPurchaseTotal(p.items, !!p.applyRoundOff);
+                    return (
+                      <TableRow key={p.id}>
+                        <TableCell className="text-muted-foreground">{p.date ? new Date(p.date).toLocaleDateString('en-IN') : ''}</TableCell>
+                        <TableCell className="font-medium">{p.supplierName}</TableCell>
+                        <TableCell className="text-muted-foreground" style={{ fontSize: '0.78rem' }}>{p.supplierGstin || '-'}</TableCell>
+                        <TableCell><Badge variant="secondary" className="font-mono">{p.invoiceNumber}</Badge></TableCell>
+                        <TableCell className="text-right">{formatCurrency(t.taxable)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{formatCurrency(t.tax)}</TableCell>
+                        <TableCell className="text-right font-bold">{formatCurrency(t.finalTotal)}</TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" style={{
+                            background: p.paymentStatus === 'Paid' ? '#ecfdf5' : p.paymentStatus === 'Partial' ? '#f5f3ff' : '#fffbeb',
+                            color: p.paymentStatus === 'Paid' ? '#059669' : p.paymentStatus === 'Partial' ? '#8b5cf6' : '#f59e0b',
+                          }}>{p.paymentStatus || 'Unpaid'}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => openEdit(p)} title="Edit"><Edit3 className="size-4" /></Button>
+                            <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete(p.id)} title="Delete"><Trash2 className="size-4" /></Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={4} className="font-bold">Total</TableCell>
+                    <TableCell className="text-right font-bold">{formatCurrency(totalStats.taxable)}</TableCell>
+                    <TableCell className="text-right font-bold">{formatCurrency(totalStats.tax)}</TableCell>
+                    <TableCell className="text-right font-bold">{formatCurrency(totalStats.total)}</TableCell>
+                    <TableCell colSpan={2}></TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

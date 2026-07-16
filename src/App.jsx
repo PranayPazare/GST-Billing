@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
-import { Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator } from 'lucide-react';
-import { getAllProfiles, saveProfile, getEnabledModules, getAllBills, getAllProducts, getStockAlertSettings, getAllClients } from './store';
+import { useState, useEffect, useRef, useMemo, lazy, Suspense, Fragment } from 'react';
+import { Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Leaf } from 'lucide-react';
+import { getAllProfiles, saveProfile, getEnabledModules, getAllBills, getAllProducts, getStockAlertSettings, getAllClients, getAllBatches } from './store';
 import { isModuleEnabled, getUpcomingFilings } from './utils';
 // v1.10.4 — Route-level lazy loading. Prior App.jsx synchronously
 // imported all 12 views (~15k LOC combined), so a first-paint on
@@ -33,6 +33,9 @@ const IncomeTax = lazy(() => import('./components/IncomeTax'));
 const PurchaseBills = lazy(() => import('./components/PurchaseBills'));
 const UserGuideView = lazy(() => import('./components/UserGuideView'));
 import { getPrintSettings } from './utils/printSettings';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 // v1.10.4 — Lightweight Suspense fallback shown while a lazy view
 // downloads. Purely visual — no data fetching, no state.
@@ -134,10 +137,11 @@ function App() {
     let cancelled = false;
     const compute = async () => {
       try {
-        const [bills, products, stockAlertCfg] = await Promise.all([
+        const [bills, products, stockAlertCfg, batches] = await Promise.all([
           getAllBills().catch(() => []),
           getAllProducts().catch(() => []),
           getStockAlertSettings().catch(() => ({ enabled: true, threshold: 5 })),
+          getAllBatches().catch(() => []),
         ]);
         if (cancelled) return;
         const today = new Date().toISOString().split('T')[0];
@@ -155,9 +159,14 @@ function App() {
         // returns nothing — bell badge drops to 0 for the stock category.
         // When enabled, use the configured threshold (default 5).
         const stockThreshold = Number(stockAlertCfg?.threshold ?? 5);
+        // Batch-aware effective stock (sum of batch qty for batch-tracked
+        // products; flat product.stock only when a product has no batches).
+        const batchSum = {};
+        for (const b of batches) batchSum[b.productId] = (batchSum[b.productId] || 0) + (Number(b.qty) || 0);
+        const effStock = (p) => (p.id in batchSum ? batchSum[p.id] : (Number(p.stock) ?? 999));
         const lowStock = stockAlertCfg?.enabled === false
           ? []
-          : products.filter(p => (p.stock ?? 999) <= stockThreshold);
+          : products.map(p => ({ ...p, stock: effStock(p) })).filter(p => p.stock <= stockThreshold);
         const filings = getUpcomingFilings().filter(f => f.daysAway <= 10);
         // Recurring auto-fire breadcrumb — set by server.js processDueRecurring().
         // Only "fresh" (today's) auto-fires count as a notification; older ones
@@ -393,18 +402,18 @@ function App() {
   }, [currentView, JSON.stringify(enabledModules)]);
 
   const navItems = [
-    { id: 'dashboard', icon: Home, label: 'Dashboard', module: 'dashboard' },
-    { id: 'new', icon: Plus, label: 'New Invoice', onClick: handleNewInvoice, module: 'invoicing' },
-    { id: 'clients', icon: Users, label: 'Clients', module: 'clients' },
-    { id: 'inventory', icon: Package, label: 'Products', module: 'inventory' },
-    { id: 'expenses', icon: Wallet, label: 'Expenses', module: 'expenses' },
-    { id: 'purchases', icon: ShoppingCart, label: 'Purchases', module: 'purchases' },
-    { id: 'recurring', icon: RefreshCw, label: 'Recurring', module: 'recurring' },
-    { id: 'receipts', icon: Receipt, label: 'Receipts', module: 'receipts' },
-    { id: 'reports', icon: BarChart3, label: 'Reports', module: 'reports' },
-    { id: 'filing', icon: BookOpen, label: 'GST Returns', module: 'gstReturns' },
-    { id: 'incometax', icon: Calculator, label: 'Income Tax', module: 'incomeTax' },
-    { id: 'guide', icon: HelpCircle, label: 'User Guide', module: 'dashboard' }, // gated by dashboard so it's always available
+    { id: 'dashboard', icon: Home, label: 'Dashboard', module: 'dashboard', group: 'Menu' },
+    { id: 'new', icon: Plus, label: 'New Invoice', onClick: handleNewInvoice, module: 'invoicing', group: 'Menu' },
+    { id: 'clients', icon: Users, label: 'Clients', module: 'clients', group: 'Operations' },
+    { id: 'inventory', icon: Package, label: 'Products', module: 'inventory', group: 'Operations' },
+    { id: 'expenses', icon: Wallet, label: 'Expenses', module: 'expenses', group: 'Operations' },
+    { id: 'purchases', icon: ShoppingCart, label: 'Purchases', module: 'purchases', group: 'Operations' },
+    { id: 'recurring', icon: RefreshCw, label: 'Recurring', module: 'recurring', group: 'Operations' },
+    { id: 'receipts', icon: Receipt, label: 'Receipts', module: 'receipts', group: 'Operations' },
+    { id: 'reports', icon: BarChart3, label: 'Reports', module: 'reports', group: 'Reports & Tax' },
+    { id: 'filing', icon: BookOpen, label: 'GST Returns', module: 'gstReturns', group: 'Reports & Tax' },
+    { id: 'incometax', icon: Calculator, label: 'Income Tax', module: 'incomeTax', group: 'Reports & Tax' },
+    { id: 'guide', icon: HelpCircle, label: 'User Guide', module: 'dashboard', group: 'Help' }, // gated by dashboard so it's always available
   ].filter(item => showIfModule(item.module));
 
   // Command palette actions — declared here (not earlier) because the deps
@@ -570,20 +579,20 @@ function App() {
     return (
       <div className="server-down-overlay">
         <div className="server-down-modal">
-          <FileText size={48} color="#3b82f6" />
-          <h2>Free GST Billing Software Needs a Quick Start</h2>
+          <Leaf size={48} color="#2E5B3C" />
+          <h2>MediBill Needs a Quick Start</h2>
           <p>
             Your data is <strong>100% safe</strong> on your computer — nothing is lost.
             The app just needs to be started once.
           </p>
           <a href="freegstbill://start" className="server-start-btn">
-            Open GST Billing
+            Open MediBill
           </a>
           <div className="server-down-steps">
             <p className="server-down-hint">Or start manually:</p>
             <ol>
-              <li>Double-click <strong>Free GST Billing Software</strong> on your Desktop</li>
-              <li>Or search <strong>"Free GST Billing"</strong> in Start Menu</li>
+              <li>Double-click <strong>MediBill</strong> on your Desktop</li>
+              <li>Or search <strong>"MediBill"</strong> in Start Menu</li>
             </ol>
           </div>
           <p className="server-down-safe">All your invoices, clients, and data are safely stored on your computer. They are never deleted or shared.</p>
@@ -614,11 +623,11 @@ function App() {
       <div className="sidebar">
         <div className="sidebar-brand">
           <div className="sidebar-logo">
-            <FileText size={22} />
+            <Leaf size={22} />
           </div>
           <div>
-            <h2 className="sidebar-title">GST Billing</h2>
-            <p className="sidebar-subtitle">by DiceCodes</p>
+            <h2 className="sidebar-title">MediBill</h2>
+            <p className="sidebar-subtitle">by Pranay</p>
           </div>
         </div>
 
@@ -664,14 +673,18 @@ function App() {
         </div>
 
         <nav className="sidebar-nav">
-          {navItems.map(item => (
-            <button
-              key={item.id}
-              className={`nav-btn ${currentView === item.id ? 'nav-btn-active' : ''}`}
-              onClick={item.onClick || (() => setCurrentView(item.id))}
-            >
-              <item.icon size={18} /> {item.label}
-            </button>
+          {navItems.map((item, i) => (
+            <Fragment key={item.id}>
+              {(i === 0 || navItems[i - 1].group !== item.group) && item.group && (
+                <div className="nav-section-label">{item.group}</div>
+              )}
+              <button
+                className={`nav-btn ${currentView === item.id ? 'nav-btn-active' : ''}`}
+                onClick={item.onClick || (() => setCurrentView(item.id))}
+              >
+                <item.icon size={18} /> {item.label}
+              </button>
+            </Fragment>
           ))}
           <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
             {/* Update-available banner — only shows when GitHub has a newer version
@@ -815,12 +828,11 @@ function App() {
       {/* Notification popover — rendered as a click-out modal so it works on
           tablets too. Grouped by category with a navigate-to button per group. */}
       {showNotifs && (
-        <div className="modal-overlay" onClick={() => setShowNotifs(false)}>
-          <div className="modal-content" style={{ maxWidth: '480px' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <h3 className="section-title" style={{ margin: 0 }}>Notifications</h3>
-              <button className="icon-btn" onClick={() => setShowNotifs(false)} title="Close"><X size={18} /></button>
-            </div>
+        <Dialog open={showNotifs} onOpenChange={o => { if (!o) setShowNotifs(false); }}>
+          <DialogContent className="sm:max-w-[480px]">
+            <DialogHeader>
+              <DialogTitle>Notifications</DialogTitle>
+            </DialogHeader>
             {notifTotal === 0 ? (
               <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem 0', margin: 0 }}>
                 All clear ✨ — nothing needs your attention right now.
@@ -884,21 +896,24 @@ function App() {
                 )}
               </div>
             )}
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Command palette — Ctrl/Cmd+K. Spotlight-style: type to filter actions,
           ↑/↓ to navigate, Enter to run, Esc to close. */}
       {showPalette && (
-        <div className="modal-overlay" onClick={() => setShowPalette(false)}>
-          <div className="modal-content" style={{ maxWidth: '520px', padding: 0, overflow: 'hidden' }} onClick={e => e.stopPropagation()}>
+        <Dialog open={showPalette} onOpenChange={o => { if (!o) setShowPalette(false); }}>
+          <DialogContent className="sm:max-w-[520px] p-0 gap-0 overflow-hidden">
+            <DialogHeader className="sr-only">
+              <DialogTitle>Command palette</DialogTitle>
+            </DialogHeader>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1rem', borderBottom: '1px solid var(--border-color)' }}>
               <Search size={16} style={{ color: 'var(--text-muted)' }} />
-              <input autoFocus type="text" placeholder="Type a command or page name…"
+              <Input autoFocus type="text" placeholder="Type a command or page name…"
                 value={paletteQuery}
                 onChange={e => { setPaletteQuery(e.target.value); setPaletteIdx(0); }}
-                className="form-input" style={{ border: 0, background: 'transparent', flex: 1, fontSize: '0.95rem' }} />
+                className="border-0 bg-transparent shadow-none focus-visible:ring-0 flex-1 text-[0.95rem]" />
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Esc</span>
             </div>
             <div style={{ maxHeight: '360px', overflowY: 'auto' }}>
@@ -928,18 +943,17 @@ function App() {
                 All shortcuts (Ctrl+/)
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Keyboard-shortcuts help — Ctrl/Cmd+/. Single-pane reference. */}
       {showShortcutsHelp && (
-        <div className="modal-overlay" onClick={() => setShowShortcutsHelp(false)}>
-          <div className="modal-content" style={{ maxWidth: '480px' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <h3 className="section-title" style={{ margin: 0 }}>Keyboard Shortcuts</h3>
-              <button className="icon-btn" onClick={() => setShowShortcutsHelp(false)} title="Close"><X size={18} /></button>
-            </div>
+        <Dialog open={showShortcutsHelp} onOpenChange={o => { if (!o) setShowShortcutsHelp(false); }}>
+          <DialogContent className="sm:max-w-[480px]">
+            <DialogHeader>
+              <DialogTitle>Keyboard Shortcuts</DialogTitle>
+            </DialogHeader>
             <table className="kv-list">
               <tbody>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>K</kbd></td><td>Open command palette (jump to any page)</td></tr>
@@ -953,25 +967,20 @@ function App() {
             <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.75rem', marginBottom: 0 }}>
               On macOS, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.
             </p>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {showUpdateModal && updateInfo && (
-        <div className="modal-overlay" onClick={() => setShowUpdateModal(false)}>
-          <div className="modal-content" style={{ maxWidth: '640px' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
-              <div>
-                <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>
-                  Update available — v{updateInfo.latest}
-                </h3>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0 }}>
-                  You're on v{updateInfo.current}
-                  {updateInfo.releasePublishedAt && ` · released ${new Date(updateInfo.releasePublishedAt).toLocaleDateString()}`}
-                </p>
-              </div>
-              <button className="icon-btn" onClick={() => setShowUpdateModal(false)} title="Close"><X size={18} /></button>
-            </div>
+        <Dialog open={showUpdateModal} onOpenChange={o => { if (!o) setShowUpdateModal(false); }}>
+          <DialogContent className="sm:max-w-[640px]">
+            <DialogHeader>
+              <DialogTitle>Update available — v{updateInfo.latest}</DialogTitle>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0 }}>
+                You're on v{updateInfo.current}
+                {updateInfo.releasePublishedAt && ` · released ${new Date(updateInfo.releasePublishedAt).toLocaleDateString()}`}
+              </p>
+            </DialogHeader>
 
             {/* Data-safety reassurance — explicit, prominent. Same .notice-info style
                 as the Data Management privacy card so users learn one visual pattern. */}
@@ -996,31 +1005,35 @@ function App() {
             <div className="notice notice-warn" style={{ marginBottom: '1rem' }}>
               <span className="notice-icon">💡</span>
               <div>
-                <strong>Recommended:</strong> export a backup before updating, just in case. <button type="button" className="btn-link" onClick={() => { setShowUpdateModal(false); setCurrentView('settings'); }} style={{ background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }}>Open Settings → Data Management</button> and click <em>Export Backup…</em>.
+                <strong>Recommended:</strong> export a backup before updating, just in case. <Button variant="link" className="h-auto p-0 align-baseline" onClick={() => { setShowUpdateModal(false); setCurrentView('settings'); }}>Open Settings → Data Management</Button> and click <em>Export Backup…</em>.
               </div>
             </div>
 
-            <div className="flex gap-2 justify-end" style={{ flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-secondary" onClick={dismissUpdate}>
+            <DialogFooter className="flex-wrap">
+              <Button variant="outline" onClick={dismissUpdate}>
                 Skip this version
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowUpdateModal(false)}>
+              </Button>
+              <Button variant="outline" onClick={() => setShowUpdateModal(false)}>
                 Remind me later
-              </button>
+              </Button>
               {updateInfo.releaseUrl && (
-                <a href={updateInfo.releaseUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary" style={{ textDecoration: 'none' }}>
-                  View on GitHub
-                </a>
+                <Button variant="outline" asChild>
+                  <a href={updateInfo.releaseUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
+                    View on GitHub
+                  </a>
+                </Button>
               )}
-              <a href="freegstbill-update://run" className="btn btn-primary" style={{ textDecoration: 'none' }}>
-                <Download size={16} /> Update Now
-              </a>
-            </div>
+              <Button asChild>
+                <a href="freegstbill-update://run" style={{ textDecoration: 'none' }}>
+                  <Download className="size-4" /> Update Now
+                </a>
+              </Button>
+            </DialogFooter>
             <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.6rem', marginBottom: 0 }}>
               <em>Update Now</em> launches <code>Update FreeGSTBill.bat</code> in a window. Wait for it to finish (~30 seconds), then refresh this page.
             </p>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       <ToastContainer />

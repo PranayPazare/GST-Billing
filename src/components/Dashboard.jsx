@@ -1,9 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
 import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer } from 'lucide-react';
 import HelpButton from './HelpButton';
-import { getAllBills, deleteBill, saveBill, getAllProducts, saveProduct, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt } from '../store';
+import { getAllBills, deleteBill, saveBill, getAllProducts, saveProduct, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllBatches } from '../store';
 import { formatCurrency, INVOICE_TYPES, getFYOptions, numberToWords } from '../utils';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // v1.10.13 — `bg` values switched from opaque tints (#fffbeb / #f5f3ff /
 // etc.) to translucent alpha versions of the accent color. Reason:
@@ -63,12 +71,11 @@ function ReceiptModal({ target, onClose }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 560 }}>
-        <div className="fgsb-receipt-noprint" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-          <h3 className="section-title" style={{ margin: 0 }}>Payment Receipt</h3>
-          <button className="icon-btn" onClick={onClose} title="Close"><X size={18} /></button>
-        </div>
+    <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="fgsb-receipt-noprint">
+          <DialogTitle>Payment Receipt</DialogTitle>
+        </DialogHeader>
         <div className="fgsb-receipt-page" style={{
           background: '#fff', color: '#111', padding: '1.5rem 1.75rem',
           border: '1px solid #e5e7eb', borderRadius: 6, fontFamily: 'Helvetica, Arial, sans-serif',
@@ -131,12 +138,12 @@ function ReceiptModal({ target, onClose }) {
             This is a computer-generated receipt. Recorded on {new Date(payment.recordedAt || Date.now()).toLocaleString('en-IN')}.
           </div>
         </div>
-        <div className="fgsb-receipt-noprint" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem' }}>
-          <button className="btn btn-secondary" onClick={onClose}>Close</button>
-          <button className="btn btn-primary" onClick={doPrint}><Printer size={16} /> Print Receipt</button>
-        </div>
-      </div>
-    </div>
+        <DialogFooter className="fgsb-receipt-noprint">
+          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button onClick={doPrint}><Printer className="size-4" /> Print Receipt</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -236,10 +243,20 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
     Promise.all([
       getAllProducts().catch(() => []),
       getStockAlertSettings().catch(() => ({ enabled: true, threshold: 5 })),
-    ]).then(([prods, cfg]) => {
+      getAllBatches().catch(() => []),
+    ]).then(([prods, cfg, batches]) => {
       if (cfg?.enabled === false) { setLowStockProducts([]); return; }
       const threshold = Number(cfg?.threshold ?? 5);
-      setLowStockProducts(prods.filter(p => (p.stock ?? 0) <= threshold));
+      // Batch-aware effective stock: for batch-tracked products the real
+      // on-hand is the SUM of batch quantities, not the flat product.stock
+      // field (which the dispense flow never touches). Fall back to
+      // product.stock only for products that have no batches at all.
+      const batchSum = {};
+      for (const b of batches) batchSum[b.productId] = (batchSum[b.productId] || 0) + (Number(b.qty) || 0);
+      const effStock = (p) => (p.id in batchSum ? batchSum[p.id] : (Number(p.stock) || 0));
+      setLowStockProducts(
+        prods.map(p => ({ ...p, stock: effStock(p) })).filter(p => p.stock <= threshold)
+      );
     });
   }, []);
 
@@ -881,11 +898,11 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
 
   return (
     <div className="dashboard-container">
-      <div className="page-header">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <div>
-            <h1 className="page-title">Dashboard</h1>
-            <p className="page-subtitle">Overview of your invoices</p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Dashboard</h1>
+            <p className="text-sm text-muted-foreground">Overview of your invoices</p>
           </div>
           <HelpButton title="Dashboard — how to use">
             <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
@@ -899,7 +916,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
             </ul>
           </HelpButton>
         </div>
-        <button className="btn btn-primary" onClick={onNew}><Plus size={18} /> New Invoice</button>
+        <Button onClick={onNew}><Plus className="size-4" /> New Invoice</Button>
       </div>
 
       {overdueBills.length > 0 && (
@@ -914,24 +931,26 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
               — {overdueStr} outstanding
             </span>
           </div>
-          <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem', whiteSpace: 'nowrap' }}
+          <Button variant="outline" size="sm" className="whitespace-nowrap"
             onClick={(e) => { e.stopPropagation(); setShowRemindAll(true); }}>
-            <Send size={13} /> Remind All
-          </button>
+            <Send className="size-3.5" /> Remind All
+          </Button>
           <span style={{ fontSize: '0.78rem', color: '#dc2626', fontWeight: 500 }}>View all &rarr;</span>
         </div>
       )}
 
       {/* Remind All Modal */}
       {showRemindAll && (
-        <div className="modal-overlay" onClick={() => setShowRemindAll(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '550px' }}>
-            <h3 className="section-title">Send Payment Reminders</h3>
-            <p className="text-muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
+        <Dialog open onOpenChange={o => { if (!o) setShowRemindAll(false); }}>
+          <DialogContent className="sm:max-w-[550px]">
+            <DialogHeader>
+              <DialogTitle>Send Payment Reminders</DialogTitle>
+            </DialogHeader>
+            <p className="text-muted-foreground" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
               Click on a client below to send a WhatsApp payment reminder.
             </p>
             {overdueBills.length === 0 ? (
-              <p className="text-muted">No overdue invoices.</p>
+              <p className="text-muted-foreground">No overdue invoices.</p>
             ) : (
               <div style={{ maxHeight: '400px', overflow: 'auto' }}>
                 {overdueBills.map(bill => {
@@ -940,7 +959,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
                     <div key={bill.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0', borderBottom: '1px solid var(--border)' }}>
                       <div>
                         <span className="font-medium">{bill.clientName}</span>
-                        <span className="text-muted" style={{ marginLeft: 8, fontSize: '0.8rem' }}>{bill.invoiceNumber}</span>
+                        <span className="text-muted-foreground" style={{ marginLeft: 8, fontSize: '0.8rem' }}>{bill.invoiceNumber}</span>
                         {(() => {
                           // v1.10.23 — signed outstanding label. Show
                           // "Overpaid ₹1" in blue on the reminder card
@@ -956,22 +975,21 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
                             {formatCurrency(Math.max(0, out), outCur)}
                           </span>;
                         })()}
-                        {phone && <span className="text-muted" style={{ marginLeft: 8, fontSize: '0.75rem' }}>{phone}</span>}
+                        {phone && <span className="text-muted-foreground" style={{ marginLeft: 8, fontSize: '0.75rem' }}>{phone}</span>}
                       </div>
-                      <button className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
-                        onClick={() => sendReminder({ ...bill, clientPhone: phone })}>
-                        <MessageCircle size={13} /> Remind
-                      </button>
+                      <Button size="sm" onClick={() => sendReminder({ ...bill, clientPhone: phone })}>
+                        <MessageCircle className="size-3.5" /> Remind
+                      </Button>
                     </div>
                   );
                 })}
               </div>
             )}
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setShowRemindAll(false)}>Close</button>
-            </div>
-          </div>
-        </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowRemindAll(false)}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
 
       <div className="stats-grid stats-grid-4">
@@ -1019,63 +1037,78 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
 
       {/* Low Stock Alerts */}
       {lowStockProducts.length > 0 && (
-        <div className="glass-panel" style={{ marginBottom: '1.25rem', padding: '1rem 1.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-            <Package size={18} style={{ color: '#d97706' }} />
-            <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#d97706' }}>
-              Low Stock Alert ({lowStockProducts.length} item{lowStockProducts.length > 1 ? 's' : ''})
-            </h3>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-            {lowStockProducts.map(p => (
-              <div key={p.id} style={{
-                padding: '0.4rem 0.75rem', borderRadius: 6, fontSize: '0.8rem',
-                background: (p.stock ?? 0) <= 0 ? '#fef2f2' : '#fffbeb',
-                border: `1px solid ${(p.stock ?? 0) <= 0 ? '#fecaca' : '#fde68a'}`,
-                color: (p.stock ?? 0) <= 0 ? '#dc2626' : '#d97706',
-              }}>
-                <strong>{p.name}</strong>
-                {p.hsn ? <span className="text-muted" style={{ marginLeft: 4, fontSize: '0.72rem' }}>({p.hsn})</span> : null}
-                <span style={{ marginLeft: 6, fontWeight: 700 }}>
-                  {(p.stock ?? 0) <= 0 ? 'Out of Stock' : `Stock: ${p.stock}`}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Card style={{ marginBottom: '1.25rem' }}>
+          <CardContent style={{ padding: '1rem 1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+              <Package size={18} style={{ color: '#d97706' }} />
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#d97706' }}>
+                Low Stock Alert ({lowStockProducts.length} item{lowStockProducts.length > 1 ? 's' : ''})
+              </h3>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {lowStockProducts.map(p => (
+                <div key={p.id} style={{
+                  padding: '0.4rem 0.75rem', borderRadius: 6, fontSize: '0.8rem',
+                  background: (p.stock ?? 0) <= 0 ? '#fef2f2' : '#fffbeb',
+                  border: `1px solid ${(p.stock ?? 0) <= 0 ? '#fecaca' : '#fde68a'}`,
+                  color: (p.stock ?? 0) <= 0 ? '#dc2626' : '#d97706',
+                }}>
+                  <strong>{p.name}</strong>
+                  {p.hsn ? <span className="text-muted-foreground" style={{ marginLeft: 4, fontSize: '0.72rem' }}>({p.hsn})</span> : null}
+                  <span style={{ marginLeft: 6, fontWeight: 700 }}>
+                    {(p.stock ?? 0) <= 0 ? 'Out of Stock' : `Stock: ${p.stock}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="glass-panel">
-        <div className="table-header"><h3>Invoices</h3></div>
-        <div className="filters-bar">
-          <div className="search-box">
-            <Search size={16} className="search-icon" />
-            <input type="text" placeholder="Search client or invoice..." value={search}
-              onChange={e => setSearch(e.target.value)} className="search-input" />
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Invoices</CardTitle>
+        </CardHeader>
+        <CardContent>
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <div className="relative flex-1 min-w-[200px] max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-9" type="text" placeholder="Search client or invoice..." value={search}
+              onChange={e => setSearch(e.target.value)} />
           </div>
-          <select className="filter-select" value={fyFilter} onChange={e => setFyFilter(e.target.value)}>
-            <option value="all">All Years</option>
-            {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
-          </select>
-          <select className="filter-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
-            <option value="all">All Types</option>
-            {Object.entries(INVOICE_TYPES).map(([key, val]) => <option key={key} value={key}>{val.label}</option>)}
-          </select>
-          <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-            <option value="all">All Status</option>
-            <option value="unpaid">Unpaid</option>
-            <option value="partial">Partial</option>
-            <option value="paid">Paid</option>
-            <option value="overdue">Overdue</option>
-          </select>
-          <input type="date" className="filter-date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} title="From" />
-          <input type="date" className="filter-date" value={dateTo} onChange={e => setDateTo(e.target.value)} title="To" />
-          {hasFilters && <button className="icon-btn icon-btn-red" onClick={clearFilters} title="Clear" aria-label="Clear filters"><X size={15} /></button>}
-          <button type="button" className="btn btn-secondary" onClick={() => setShowColumnPicker(v => !v)}
-            title="Choose which columns to show" aria-label="Column picker"
-            style={{ marginLeft: 'auto', fontSize: '0.8rem', padding: '0.4rem 0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}>
-            <FileText size={15} /> Columns
-          </button>
+          <Select value={fyFilter} onValueChange={setFyFilter}>
+            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Years</SelectItem>
+              {fyOptions.map(fy => <SelectItem key={fy.value} value={fy.value}>{fy.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              {Object.entries(INVOICE_TYPES).map(([key, val]) => <SelectItem key={key} value={key}>{val.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="unpaid">Unpaid</SelectItem>
+              <SelectItem value="partial">Partial</SelectItem>
+              <SelectItem value="paid">Paid</SelectItem>
+              <SelectItem value="overdue">Overdue</SelectItem>
+            </SelectContent>
+          </Select>
+          <Input type="date" className="w-40" value={dateFrom} onChange={e => setDateFrom(e.target.value)} title="From" />
+          <Input type="date" className="w-40" value={dateTo} onChange={e => setDateTo(e.target.value)} title="To" />
+          {hasFilters && (
+            <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={clearFilters} title="Clear" aria-label="Clear filters"><X className="size-4" /></Button>
+          )}
+          <Button type="button" variant="outline" size="sm" className="ml-auto whitespace-nowrap" onClick={() => setShowColumnPicker(v => !v)}
+            title="Choose which columns to show" aria-label="Column picker">
+            <FileText className="size-4" /> Columns
+          </Button>
         </div>
 
         {/* v1.9.4 — column picker popover */}
@@ -1115,27 +1148,23 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
           <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Quick print:
           </span>
-          <button type="button" className="btn btn-secondary" disabled={bulkBusy}
-            style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
+          <Button type="button" variant="outline" size="sm" disabled={bulkBusy}
             onClick={() => bulkPrintByFilter('all')}
             title="Combine all filtered invoices into one PDF">
-            <Download size={12} /> All shown ({filtered.length})
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={bulkBusy}
-            style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
+            <Download className="size-3.5" /> All shown ({filtered.length})
+          </Button>
+          <Button type="button" variant="outline" size="sm" disabled={bulkBusy}
             onClick={() => bulkPrintByFilter('unpaid')}>
-            <Clock size={12} /> Unpaid ({filtered.filter(b => (b.status || 'unpaid') === 'unpaid').length})
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={bulkBusy}
-            style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
+            <Clock className="size-3.5" /> Unpaid ({filtered.filter(b => (b.status || 'unpaid') === 'unpaid').length})
+          </Button>
+          <Button type="button" variant="outline" size="sm" disabled={bulkBusy}
             onClick={() => bulkPrintByFilter('overdue')}>
-            <AlertTriangle size={12} /> Overdue ({filtered.filter(b => b.status === 'overdue').length})
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={bulkBusy}
-            style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
+            <AlertTriangle className="size-3.5" /> Overdue ({filtered.filter(b => b.status === 'overdue').length})
+          </Button>
+          <Button type="button" variant="outline" size="sm" disabled={bulkBusy}
             onClick={() => bulkPrintByFilter('paid')}>
-            <CheckCircle size={12} /> Paid ({filtered.filter(b => b.status === 'paid').length})
-          </button>
+            <CheckCircle className="size-3.5" /> Paid ({filtered.filter(b => b.status === 'paid').length})
+          </Button>
         </div>
 
         {/* Bulk-action toolbar — only renders when at least one row is ticked. */}
@@ -1147,69 +1176,65 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
             borderRadius: '8px', color: 'var(--info-text)',
           }}>
             <strong style={{ fontSize: '0.88rem' }}>{selectedIds.size} selected</strong>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('paid')}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><CheckCircle size={13} /> Mark paid</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('unpaid')}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><Clock size={13} /> Mark unpaid</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('overdue')}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><AlertTriangle size={13} /> Mark overdue</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportJSON}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><FileText size={13} /> Export JSON</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportPDF}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="Combine selected invoices into one multi-page PDF — CAs love this for filing archives"><Download size={13} /> Bulk PDF</button>
+            <Button type="button" variant="outline" size="sm" disabled={bulkBusy} onClick={() => bulkMarkStatus('paid')}><CheckCircle className="size-3.5" /> Mark paid</Button>
+            <Button type="button" variant="outline" size="sm" disabled={bulkBusy} onClick={() => bulkMarkStatus('unpaid')}><Clock className="size-3.5" /> Mark unpaid</Button>
+            <Button type="button" variant="outline" size="sm" disabled={bulkBusy} onClick={() => bulkMarkStatus('overdue')}><AlertTriangle className="size-3.5" /> Mark overdue</Button>
+            <Button type="button" variant="outline" size="sm" disabled={bulkBusy} onClick={bulkExportJSON}><FileText className="size-3.5" /> Export JSON</Button>
+            <Button type="button" variant="outline" size="sm" disabled={bulkBusy} onClick={bulkExportPDF}
+              title="Combine selected invoices into one multi-page PDF — CAs love this for filing archives"><Download className="size-3.5" /> Bulk PDF</Button>
             {/* v1.10.7 — Cancel button for the in-flight bulk export. The
                  underlying abort flag was wired in v1.10.3; this is the
                  UI surface promised by that changelog. Setting the flag
                  stops the export loop after the current invoice, so
                  whatever's already assembled still gets saved. */}
             {bulkBusy && (
-              <button type="button" className="btn btn-secondary"
+              <Button type="button" variant="outline" size="sm"
                 onClick={() => { window.__fgsbBulkAbort = true; }}
-                style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--warn-text)', borderColor: 'var(--warn-border)' }}
-                title="Stop the bulk export after the current invoice — partial results still get saved."><X size={13} /> Cancel</button>
+                style={{ color: 'var(--warn-text)', borderColor: 'var(--warn-border)' }}
+                title="Stop the bulk export after the current invoice — partial results still get saved."><X className="size-3.5" /> Cancel</Button>
             )}
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkDelete}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-              <Trash2 size={13} /> Delete
-            </button>
-            <button type="button" className="icon-btn" onClick={clearSelection} title="Clear selection" style={{ marginLeft: 'auto' }}>
-              <X size={14} />
-            </button>
+            <Button type="button" variant="outline" size="sm" disabled={bulkBusy} onClick={bulkDelete}
+              style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+              <Trash2 className="size-3.5" /> Delete
+            </Button>
+            <Button type="button" variant="ghost" size="icon" className="size-7 ml-auto" onClick={clearSelection} title="Clear selection">
+              <X className="size-4" />
+            </Button>
           </div>
         )}
 
         {filtered.length === 0 ? (
-          <div className="empty-state">
-            <FileText size={48} />
+          <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+            <FileText className="size-12" />
             <p>{bills.length === 0 ? 'No invoices yet.' : 'No invoices match your filters.'}</p>
-            {bills.length === 0 && <button className="btn btn-primary" onClick={onNew}><Plus size={18} /> Create Invoice</button>}
+            {bills.length === 0 && <Button onClick={onNew}><Plus className="size-4" /> Create Invoice</Button>}
           </div>
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '32px', padding: '0.5rem 0.25rem 0.5rem 0.75rem' }}>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead style={{ width: '32px', padding: '0.5rem 0.25rem 0.5rem 0.75rem' }}>
                     <input type="checkbox"
                       checked={filtered.length > 0 && filtered.every(b => selectedIds.has(b.id))}
                       onChange={toggleSelectAllVisible}
                       title="Select all visible"
                       style={{ width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer' }} />
-                  </th>
-                  {visibleColumns.date && <th>Date</th>}
-                  {visibleColumns.invoice && <th>Invoice No.</th>}
-                  {visibleColumns.type && <th>Type</th>}
-                  {visibleColumns.client && <th>Client</th>}
-                  {visibleColumns.amount && <th>Amount</th>}
-                  {visibleColumns.currency && <th>Currency</th>}
-                  {visibleColumns.dueDate && <th>Due Date</th>}
-                  {visibleColumns.printed && <th>Printed</th>}
-                  <th>Paid</th>
-                  {visibleColumns.status && <th>Status</th>}
-                  {visibleColumns.actions && <th>Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                  {visibleColumns.date && <TableHead>Date</TableHead>}
+                  {visibleColumns.invoice && <TableHead>Invoice No.</TableHead>}
+                  {visibleColumns.type && <TableHead>Type</TableHead>}
+                  {visibleColumns.client && <TableHead>Client</TableHead>}
+                  {visibleColumns.amount && <TableHead>Amount</TableHead>}
+                  {visibleColumns.currency && <TableHead>Currency</TableHead>}
+                  {visibleColumns.dueDate && <TableHead>Due Date</TableHead>}
+                  {visibleColumns.printed && <TableHead>Printed</TableHead>}
+                  <TableHead>Paid</TableHead>
+                  {visibleColumns.status && <TableHead>Status</TableHead>}
+                  {visibleColumns.actions && <TableHead>Actions</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filtered.map(bill => {
                   const status = bill.status || 'unpaid';
                   const sc = STATUS_CONFIG[status] || STATUS_CONFIG.unpaid;
@@ -1217,53 +1242,57 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
                   const daysOverdue = isOverdue ? Math.floor((new Date() - new Date(bill.data.details.dueDate)) / 86400000) : 0;
                   const billCurrency = bill.currency || bill.data?.invoiceOptions?.currency || 'INR';
                   return (
-                    <tr key={bill.id} className={isOverdue || status === 'overdue' ? 'row-overdue' : ''}
+                    <TableRow key={bill.id} className={isOverdue || status === 'overdue' ? 'row-overdue' : ''}
                       style={selectedIds.has(bill.id) ? { background: 'var(--info-bg)' } : undefined}>
-                      <td style={{ padding: '0.5rem 0.25rem 0.5rem 0.75rem' }}>
+                      <TableCell style={{ padding: '0.5rem 0.25rem 0.5rem 0.75rem' }}>
                         <input type="checkbox" checked={selectedIds.has(bill.id)} onChange={() => toggleSelect(bill.id)}
                           style={{ width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer' }} />
-                      </td>
-                      {visibleColumns.date && <td className="text-muted">{new Date(bill.invoiceDate).toLocaleDateString('en-IN')}</td>}
-                      {visibleColumns.invoice && <td><span className="invoice-badge">{bill.invoiceNumber}</span></td>}
-                      {visibleColumns.type && <td><span className="type-badge">{(INVOICE_TYPES[bill.invoiceType || 'tax-invoice'])?.label}</span></td>}
-                      {visibleColumns.client && <td className="font-medium td-client" title={bill.clientName}>
+                      </TableCell>
+                      {visibleColumns.date && <TableCell className="text-muted-foreground">{new Date(bill.invoiceDate).toLocaleDateString('en-IN')}</TableCell>}
+                      {visibleColumns.invoice && <TableCell><Badge variant="secondary">{bill.invoiceNumber}</Badge></TableCell>}
+                      {visibleColumns.type && <TableCell><Badge variant="outline">{(INVOICE_TYPES[bill.invoiceType || 'tax-invoice'])?.label}</Badge></TableCell>}
+                      {visibleColumns.client && <TableCell className="font-medium td-client" title={bill.clientName}>
                         {bill.clientName}
                         {bill.data?.internalNote && (
                           <span title={bill.data.internalNote} style={{ marginLeft: 4, cursor: 'help', verticalAlign: 'middle' }}>
                             <StickyNote size={13} style={{ color: '#ca8a04' }} />
                           </span>
                         )}
-                      </td>}
-                      {visibleColumns.amount && <td className="font-bold">
+                      </TableCell>}
+                      {visibleColumns.amount && <TableCell className="font-bold">
                         {formatCurrency(bill.totalAmount, billCurrency)}
                         {billCurrency !== 'INR' && !visibleColumns.currency && <span style={{ marginLeft: 5, fontSize: '0.7rem', fontWeight: 600, color: '#3b82f6', background: 'rgba(59,130,246,0.1)', padding: '1px 5px', borderRadius: 4 }}>{billCurrency}</span>}
-                      </td>}
-                      {visibleColumns.currency && <td className="text-muted">{billCurrency}</td>}
-                      {visibleColumns.dueDate && <td className="text-muted">{bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN') : '-'}</td>}
-                      {visibleColumns.printed && <td className="text-muted" style={{ textAlign: 'center' }}>{Number(bill.printedCount) || 0}×</td>}
-                      <td className="text-muted">{(bill.paidAmount || 0) > 0 ? formatCurrency(bill.paidAmount, billCurrency) : '-'}</td>
-                      {visibleColumns.status && <td>
-                        <select className="status-select" value={isOverdue && status !== 'overdue' ? 'overdue' : status}
-                          style={{ background: sc.bg, color: sc.color, borderColor: sc.color + '44' }}
-                          onChange={e => changeStatus(bill, e.target.value)}>
-                          {Object.entries(STATUS_CONFIG).map(([key, val]) => (
-                            <option key={key} value={key}>{val.label}</option>
-                          ))}
-                        </select>
+                      </TableCell>}
+                      {visibleColumns.currency && <TableCell className="text-muted-foreground">{billCurrency}</TableCell>}
+                      {visibleColumns.dueDate && <TableCell className="text-muted-foreground">{bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN') : '-'}</TableCell>}
+                      {visibleColumns.printed && <TableCell className="text-muted-foreground" style={{ textAlign: 'center' }}>{Number(bill.printedCount) || 0}×</TableCell>}
+                      <TableCell className="text-muted-foreground">{(bill.paidAmount || 0) > 0 ? formatCurrency(bill.paidAmount, billCurrency) : '-'}</TableCell>
+                      {visibleColumns.status && <TableCell>
+                        <Select value={isOverdue && status !== 'overdue' ? 'overdue' : status}
+                          onValueChange={v => changeStatus(bill, v)}>
+                          <SelectTrigger className="h-8 w-[130px]" style={{ background: sc.bg, color: sc.color, borderColor: sc.color + '44' }}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(STATUS_CONFIG).map(([key, val]) => (
+                              <SelectItem key={key} value={key}>{val.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         {daysOverdue > 0 && <span style={{ fontSize: '0.7rem', color: '#dc2626', display: 'block', marginTop: 2 }}>{daysOverdue}d overdue</span>}
-                      </td>}
-                      {visibleColumns.actions && <td>
-                        <div className="table-actions">
-                          <button className="icon-btn icon-btn-blue" onClick={() => handleView(bill)} title="Edit"><Edit3 size={15} /></button>
-                          <button className="icon-btn icon-btn-blue" onClick={() => onDuplicate(bill)} title="Duplicate"><Copy size={15} /></button>
+                      </TableCell>}
+                      {visibleColumns.actions && <TableCell>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => handleView(bill)} title="Edit"><Edit3 className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => onDuplicate(bill)} title="Duplicate"><Copy className="size-4" /></Button>
                           {(bill.invoiceType === 'proforma' || bill.invoiceType === 'delivery-challan') && (
-                            <button className="icon-btn icon-btn-green" onClick={() => onConvert(bill)} title="Convert to Tax Invoice"><FileText size={15} /></button>
+                            <Button variant="ghost" size="icon" className="size-7 text-green-600" onClick={() => onConvert(bill)} title="Convert to Tax Invoice"><FileText className="size-4" /></Button>
                           )}
-                          <button className="icon-btn icon-btn-green" onClick={() => openPaymentModal(bill)} title="Payment"><IndianRupee size={15} /></button>
-                          <button className="icon-btn icon-btn-green" onClick={() => shareWhatsApp(bill)}
+                          <Button variant="ghost" size="icon" className="size-7 text-green-600" onClick={() => openPaymentModal(bill)} title="Payment"><IndianRupee className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="size-7 text-green-600" onClick={() => shareWhatsApp(bill)}
                             title="Share via WhatsApp — PDF attaches on mobile Chrome/Safari. On desktop it sends the invoice as text only (browser can't attach files to WhatsApp Web — security limitation, not our app).">
-                            <MessageCircle size={15} />
-                          </button>
+                            <MessageCircle className="size-4" />
+                          </Button>
                           {/* v1.10.12 — Payment-reminder button now shows for
                                UNPAID, PARTIAL, and OVERDUE bills (not just
                                overdue). Reported: "amount pending towards
@@ -1271,32 +1300,35 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
                                whatsapp or email as reminder predefined side
                                of every invoice. also for partial pending too". */}
                           {(isOverdue || status === 'overdue' || status === 'unpaid' || status === 'partial') && (bill.totalAmount || 0) - (bill.paidAmount || 0) > 0.01 && (
-                            <button className="icon-btn icon-btn-green"
+                            <Button variant="ghost" size="icon" className="size-7"
                               onClick={() => sendReminder({ ...bill, clientPhone: getClientPhone(bill) })}
                               title={status === 'partial' ? 'Send reminder — partial pending' : (status === 'overdue' || isOverdue ? 'Send reminder — overdue' : 'Send reminder — unpaid')}
                               style={{ color: status === 'partial' ? '#0284c7' : '#d97706' }}>
-                              <Send size={15} />
-                            </button>
+                              <Send className="size-4" />
+                            </Button>
                           )}
-                          <button className="icon-btn icon-btn-blue" onClick={() => shareEmail(bill)} title="Email"><Mail size={15} /></button>
-                          <button className="icon-btn icon-btn-red" onClick={() => handleDelete(bill)} title="Delete"><Trash2 size={15} /></button>
+                          <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => shareEmail(bill)} title="Email"><Mail className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete(bill)} title="Delete"><Trash2 className="size-4" /></Button>
                         </div>
-                      </td>}
-                    </tr>
+                      </TableCell>}
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Payment Modal */}
       {paymentModal && (
-        <div className="modal-overlay" onClick={() => setPaymentModal(null)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <h3 className="section-title">Record Payment</h3>
-            <p className="text-muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
+        <Dialog open onOpenChange={o => { if (!o) setPaymentModal(null); }}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Record Payment</DialogTitle>
+            </DialogHeader>
+            <p className="text-muted-foreground" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
               Invoice: <strong>{paymentModal.invoiceNumber}</strong> | Total: <strong>{formatCurrency(paymentModal.totalAmount, paymentModal.currency)}</strong>
               {(paymentModal.paidAmount || 0) > 0 && <> | Paid: <strong>{formatCurrency(paymentModal.paidAmount, paymentModal.currency)}</strong></>}
               {' '}| {(() => {
@@ -1309,39 +1341,42 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
               })()}
             </p>
             <div className="grid grid-cols-2 gap-4">
-              <div className="form-group">
-                <label className="form-label">Amount Received</label>
-                <input type="number" className="form-input" value={paymentInput.amount}
+              <div>
+                <Label className="mb-1.5 block">Amount Received</Label>
+                <Input type="number" value={paymentInput.amount}
                   onChange={e => setPaymentInput(prev => ({ ...prev, amount: e.target.value }))}
                   placeholder={String(paymentModal.totalAmount - (paymentModal.paidAmount || 0))} min="0" />
               </div>
-              <div className="form-group">
-                <label className="form-label">Payment Date</label>
-                <input type="date" className="form-input" value={paymentInput.date}
+              <div>
+                <Label className="mb-1.5 block">Payment Date</Label>
+                <Input type="date" value={paymentInput.date}
                   onChange={e => setPaymentInput(prev => ({ ...prev, date: e.target.value }))} />
               </div>
-              <div className="form-group">
-                <label className="form-label">Payment Mode</label>
-                <select className="form-input" value={paymentInput.mode}
-                  onChange={e => setPaymentInput(prev => ({ ...prev, mode: e.target.value }))}>
-                  <option value="bank-transfer">Bank Transfer</option>
-                  <option value="upi">UPI</option>
-                  <option value="cash">Cash</option>
-                  <option value="cheque">Cheque</option>
-                  <option value="card">Card</option>
-                  <option value="other">Other</option>
-                </select>
+              <div>
+                <Label className="mb-1.5 block">Payment Mode</Label>
+                <Select value={paymentInput.mode}
+                  onValueChange={v => setPaymentInput(prev => ({ ...prev, mode: v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="bank-transfer">Bank Transfer</SelectItem>
+                    <SelectItem value="upi">UPI</SelectItem>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="cheque">Cheque</SelectItem>
+                    <SelectItem value="card">Card</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="form-group">
-                <label className="form-label">Note (optional)</label>
-                <input type="text" className="form-input" value={paymentInput.note}
+              <div>
+                <Label className="mb-1.5 block">Note (optional)</Label>
+                <Input type="text" value={paymentInput.note}
                   onChange={e => setPaymentInput(prev => ({ ...prev, note: e.target.value }))}
                   placeholder="Transaction ID, ref..." />
               </div>
             </div>
             {paymentModal.payments?.length > 0 && (
               <div style={{ marginTop: '1rem' }}>
-                <label className="form-label">Payment History</label>
+                <Label className="mb-1.5 block">Payment History</Label>
                 <div className="payment-history">
                   {/* v1.10.9 — each row now has View Receipt / Edit Note /
                       Delete actions. Prior code showed values only with no
@@ -1350,83 +1385,83 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
                     <div key={p.id || i} className="payment-row" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
                       <span style={{ minWidth: 90 }}>{p.date ? new Date(p.date).toLocaleDateString('en-IN') : '—'}</span>
                       <span className="font-bold" style={{ minWidth: 100 }}>{formatCurrency(p.amount, paymentModal.currency)}</span>
-                      <span className="text-muted" style={{ minWidth: 90 }}>{p.mode}</span>
-                      {p.note && <span className="text-muted" style={{ flex: 1 }}>· {p.note}</span>}
+                      <span className="text-muted-foreground" style={{ minWidth: 90 }}>{p.mode}</span>
+                      {p.note && <span className="text-muted-foreground" style={{ flex: 1 }}>· {p.note}</span>}
                       <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.25rem' }}>
-                        <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}
-                          onClick={() => openReceiptFor(paymentModal, p)}
-                          title="View / Print receipt for this payment"><Receipt size={12} /> Receipt</button>
-                        <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}
-                          onClick={() => editPaymentAt(paymentModal, i)}
-                          title="Edit amount / date / mode / note"><Edit3 size={12} /></button>
-                        <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                        <Button variant="outline" size="sm" onClick={() => openReceiptFor(paymentModal, p)}
+                          title="View / Print receipt for this payment"><Receipt className="size-3" /> Receipt</Button>
+                        <Button variant="outline" size="sm" onClick={() => editPaymentAt(paymentModal, i)}
+                          title="Edit amount / date / mode / note"><Edit3 className="size-3" /></Button>
+                        <Button variant="outline" size="sm" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
                           onClick={() => deletePaymentAt(paymentModal, i)}
-                          title="Delete this payment"><Trash2 size={12} /></button>
+                          title="Delete this payment"><Trash2 className="size-3" /></Button>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
             )}
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setPaymentModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={recordPayment}>Record Payment</button>
-            </div>
-          </div>
-        </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setPaymentModal(null)}>Cancel</Button>
+              <Button onClick={recordPayment}>Record Payment</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* v1.10.13 — Payment Edit modal. Lets the user fix a wrong amount
            without having to delete + re-record. Recomputes bill status
            on save; keeps the Receipts store in sync. */}
       {editPaymentModal && (
-        <div className="modal-overlay" onClick={() => setEditPaymentModal(null)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 520 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <h3 className="section-title" style={{ margin: 0 }}>Edit Payment</h3>
-              <button className="icon-btn" onClick={() => setEditPaymentModal(null)} title="Close"><X size={18} /></button>
-            </div>
-            <p className="text-muted" style={{ fontSize: '0.82rem', marginBottom: '0.75rem' }}>
+        <Dialog open onOpenChange={o => { if (!o) setEditPaymentModal(null); }}>
+          <DialogContent className="sm:max-w-[520px]">
+            <DialogHeader>
+              <DialogTitle>Edit Payment</DialogTitle>
+            </DialogHeader>
+            <p className="text-muted-foreground" style={{ fontSize: '0.82rem', marginBottom: '0.75rem' }}>
               Invoice: <strong>{editPaymentModal.bill.invoiceNumber}</strong>
               {' '}| Total: <strong>{formatCurrency(editPaymentModal.bill.totalAmount, editPaymentModal.bill.currency)}</strong>
             </p>
             <div className="grid grid-cols-2 gap-3">
-              <div className="form-group">
-                <label className="form-label">Amount</label>
-                <input type="number" className="form-input" value={editPaymentModal.form.amount}
+              <div>
+                <Label className="mb-1.5 block">Amount</Label>
+                <Input type="number" value={editPaymentModal.form.amount}
                   onChange={e => setEditPaymentModal(prev => ({ ...prev, form: { ...prev.form, amount: e.target.value } }))}
                   min="0" step="0.01" />
               </div>
-              <div className="form-group">
-                <label className="form-label">Date</label>
-                <input type="date" className="form-input" value={editPaymentModal.form.date}
+              <div>
+                <Label className="mb-1.5 block">Date</Label>
+                <Input type="date" value={editPaymentModal.form.date}
                   onChange={e => setEditPaymentModal(prev => ({ ...prev, form: { ...prev.form, date: e.target.value } }))} />
               </div>
-              <div className="form-group">
-                <label className="form-label">Mode</label>
-                <select className="form-input" value={editPaymentModal.form.mode}
-                  onChange={e => setEditPaymentModal(prev => ({ ...prev, form: { ...prev.form, mode: e.target.value } }))}>
-                  <option value="bank-transfer">Bank Transfer</option>
-                  <option value="upi">UPI</option>
-                  <option value="cash">Cash</option>
-                  <option value="cheque">Cheque</option>
-                  <option value="card">Card</option>
-                  <option value="other">Other</option>
-                </select>
+              <div>
+                <Label className="mb-1.5 block">Mode</Label>
+                <Select value={editPaymentModal.form.mode}
+                  onValueChange={v => setEditPaymentModal(prev => ({ ...prev, form: { ...prev.form, mode: v } }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="bank-transfer">Bank Transfer</SelectItem>
+                    <SelectItem value="upi">UPI</SelectItem>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="cheque">Cheque</SelectItem>
+                    <SelectItem value="card">Card</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="form-group">
-                <label className="form-label">Note / reference</label>
-                <input type="text" className="form-input" value={editPaymentModal.form.note}
+              <div>
+                <Label className="mb-1.5 block">Note / reference</Label>
+                <Input type="text" value={editPaymentModal.form.note}
                   onChange={e => setEditPaymentModal(prev => ({ ...prev, form: { ...prev.form, note: e.target.value } }))}
                   placeholder="Transaction ID, ref..." />
               </div>
             </div>
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setEditPaymentModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={saveEditedPayment}>Save changes</button>
-            </div>
-          </div>
-        </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditPaymentModal(null)}>Cancel</Button>
+              <Button onClick={saveEditedPayment}>Save changes</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* v1.10.9 — Payment Receipt modal. */}

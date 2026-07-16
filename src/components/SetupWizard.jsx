@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, ChevronRight, Check } from 'lucide-react';
 import { getPrintSettings, savePrintSettings, BUSINESS_PRESETS, applyBusinessPreset } from '../utils/printSettings';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
 
 // ============================================================================
 // v1.9.3 — First-run Setup Wizard
@@ -52,7 +53,7 @@ export default function SetupWizard({ onClose }) {
               Step {step} of 3 · Takes 90 seconds
             </p>
           </div>
-          <button type="button" className="icon-btn" onClick={skip} title="Skip setup — I'll configure later"><X size={18} /></button>
+          <Button type="button" variant="ghost" size="icon" className="size-7" onClick={skip} title="Skip setup — I'll configure later"><X className="size-4" /></Button>
         </div>
 
         {/* Progress bar */}
@@ -91,10 +92,10 @@ export default function SetupWizard({ onClose }) {
               ))}
             </div>
             <div style={{ marginTop: '1rem', textAlign: 'center' }}>
-              <button type="button" className="btn btn-secondary" style={{ fontSize: '0.82rem' }}
+              <Button type="button" variant="outline" style={{ fontSize: '0.82rem' }}
                 onClick={() => setSelectedBiz('')}>
                 None of these — I'll configure manually
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -175,25 +176,25 @@ export default function SetupWizard({ onClose }) {
         )}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.5rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-secondary" onClick={skip} style={{ fontSize: '0.82rem' }}>
+          <Button type="button" variant="outline" onClick={skip} style={{ fontSize: '0.82rem' }}>
             Skip setup
-          </button>
+          </Button>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             {step > 1 && (
-              <button type="button" className="btn btn-secondary" onClick={() => setStep(step - 1)}>
+              <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>
                 Back
-              </button>
+              </Button>
             )}
             {step < 3 ? (
-              <button type="button" className="btn btn-primary" onClick={() => setStep(step + 1)}>
-                Continue <ChevronRight size={16} />
-              </button>
+              <Button type="button" onClick={() => setStep(step + 1)}>
+                Continue <ChevronRight className="size-4" />
+              </Button>
             ) : (
-              <button type="button" className="btn btn-primary" onClick={finish}
+              <Button type="button" onClick={finish}
                 disabled={!canFinish}
                 title={canFinish ? '' : 'Pick a business type, paper size, or language first — or use Skip.'}>
-                <Check size={16} /> Finish setup
-              </button>
+                <Check className="size-4" /> Finish setup
+              </Button>
             )}
           </div>
         </div>

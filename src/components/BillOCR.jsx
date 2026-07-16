@@ -1,6 +1,10 @@
 import { useState, useRef } from 'react';
-import { X, Upload, Loader, Wand2 } from 'lucide-react';
+import { Upload, Loader, Wand2 } from 'lucide-react';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 /*
  * v1.10.22 — Purchase-bill OCR.
@@ -186,15 +190,14 @@ export default function BillOCR({ onClose, onExtracted }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 780 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-          <h3 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Wand2 size={18} /> Import from bill image (OCR)
-          </h3>
-          <button className="icon-btn" onClick={onClose} title="Close"><X size={18} /></button>
-        </div>
-        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 0, marginBottom: '1rem' }}>
+    <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Wand2 className="size-4" /> Import from bill image (OCR)
+          </DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">
           Upload a photo or scan of the supplier's invoice. We'll extract the
           GSTIN, invoice number, date and grand total. Line items still need
           to be entered manually — bill layouts vary too much for reliable
@@ -202,20 +205,16 @@ export default function BillOCR({ onClose, onExtracted }) {
           to a server.
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: previewUrl ? '1fr 1fr' : '1fr', gap: '1rem' }}>
+        <div className={`grid gap-4 ${previewUrl ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
           {/* Left: file picker + preview */}
           <div>
             <div
               onDragOver={e => e.preventDefault()}
               onDrop={e => { e.preventDefault(); pickFile(e.dataTransfer.files?.[0]); }}
               onClick={() => fileInputRef.current?.click()}
-              style={{
-                border: '2px dashed var(--border-color)', borderRadius: 8,
-                padding: '1.25rem', textAlign: 'center', cursor: 'pointer',
-                background: 'var(--bg-secondary)', minHeight: 120,
-              }}>
-              <Upload size={26} style={{ opacity: 0.6, marginBottom: 6 }} />
-              <p style={{ margin: 0, fontSize: '0.85rem' }}>
+              className="min-h-[120px] cursor-pointer rounded-lg border-2 border-dashed bg-muted p-5 text-center">
+              <Upload className="mx-auto mb-1.5 size-6 opacity-60" />
+              <p className="text-sm">
                 {file ? file.name : 'Click or drag a bill image here'}
               </p>
               <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }}
@@ -223,12 +222,12 @@ export default function BillOCR({ onClose, onExtracted }) {
             </div>
             {previewUrl && (
               <img src={previewUrl} alt="Bill preview"
-                style={{ marginTop: 10, maxWidth: '100%', maxHeight: 300, border: '1px solid var(--border-color)', borderRadius: 4 }} />
+                className="mt-2.5 max-h-[300px] max-w-full rounded border" />
             )}
             {file && status !== 'ocr' && (
-              <button className="btn btn-primary" onClick={runOCR} style={{ marginTop: 10, width: '100%' }}>
-                <Wand2 size={16} /> Extract fields
-              </button>
+              <Button onClick={runOCR} className="mt-2.5 w-full">
+                <Wand2 className="size-4" /> Extract fields
+              </Button>
             )}
             {status === 'ocr' && (
               <div style={{ marginTop: 10, textAlign: 'center', fontSize: '0.85rem' }}>
@@ -240,35 +239,35 @@ export default function BillOCR({ onClose, onExtracted }) {
 
           {/* Right: extracted result */}
           {parsed && (
-            <div style={{ background: 'var(--bg-secondary)', padding: '0.85rem', borderRadius: 6 }}>
-              <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>Extracted fields</h4>
+            <div className="rounded-md bg-muted p-3.5">
+              <h4 className="mb-2 text-sm font-medium">Extracted fields</h4>
               <FieldPreview label="Supplier" value={parsed.supplierName} onChange={v => setParsed(p => ({ ...p, supplierName: v }))} />
               <FieldPreview label="GSTIN" value={parsed.supplierGstin} onChange={v => setParsed(p => ({ ...p, supplierGstin: v }))} />
               <FieldPreview label="Invoice No." value={parsed.invoiceNumber} onChange={v => setParsed(p => ({ ...p, invoiceNumber: v }))} />
               <FieldPreview label="Date" value={parsed.date} onChange={v => setParsed(p => ({ ...p, date: v }))} type="date" />
               <FieldPreview label="Grand total" value={parsed.grandTotal || ''} onChange={v => setParsed(p => ({ ...p, grandTotal: Number(v) || 0 }))} type="number" />
-              <details style={{ marginTop: 8, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                <summary style={{ cursor: 'pointer' }}>Raw OCR text</summary>
+              <details className="mt-2 text-xs text-muted-foreground">
+                <summary className="cursor-pointer">Raw OCR text</summary>
                 <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.7rem', maxHeight: 140, overflow: 'auto', marginTop: 4 }}>{rawText}</pre>
               </details>
-              <button className="btn btn-primary" onClick={applyToForm} style={{ marginTop: 8, width: '100%' }}>
+              <Button onClick={applyToForm} className="mt-2 w-full">
                 Use these values
-              </button>
+              </Button>
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function FieldPreview({ label, value, onChange, type = 'text' }) {
   return (
-    <div style={{ marginBottom: 6 }}>
-      <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>{label}</label>
-      <input type={type} className="form-input" value={value ?? ''}
+    <div className="mb-1.5">
+      <Label className="mb-1 block text-xs text-muted-foreground">{label}</Label>
+      <Input type={type} value={value ?? ''}
         onChange={e => onChange(e.target.value)}
-        style={{ fontSize: '0.82rem', padding: '0.3rem 0.5rem' }} />
+        className="h-8 text-sm" />
     </div>
   );
 }

@@ -4,6 +4,11 @@ import { getAllBills, getAllExpenses, getAllPurchases, getProfile } from '../sto
 import { formatCurrency, INVOICE_TYPES, calculateLineItemTax, getStateCode, formatDateGST, getFilingPeriod, getUnitUQC, getFYOptions } from '../utils';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const GST_TYPES = ['tax-invoice', 'credit-note'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -440,16 +445,18 @@ function StepList({ steps, title }) {
   const [expanded, setExpanded] = useState({});
   const [checked, setChecked] = useState({});
   return (
-    <div className="glass-panel mb-4">
-      <div className="table-header"><h3>{title}</h3></div>
+    <Card className="mb-4 gap-0 py-0 overflow-hidden">
+      <CardHeader className="border-b py-3">
+        <CardTitle className="text-base">{title}</CardTitle>
+      </CardHeader>
       <div style={{ padding: '0.5rem 0' }}>
         {steps.map((step, i) => (
           <div key={i} style={{ borderBottom: i < steps.length - 1 ? '1px solid var(--border)' : 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1.25rem', cursor: 'pointer' }} onClick={() => setExpanded(p => ({ ...p, [i]: !p[i] }))}>
-              <button className="icon-btn" onClick={e => { e.stopPropagation(); setChecked(p => ({ ...p, [i]: !p[i] })); }}
-                style={{ color: checked[i] ? '#059669' : 'var(--text-muted)', background: checked[i] ? '#ecfdf5' : 'transparent', width: 26, height: 26, borderRadius: 6, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <CheckCircle size={16} />
-              </button>
+              <Button variant="ghost" size="icon" className="size-7" onClick={e => { e.stopPropagation(); setChecked(p => ({ ...p, [i]: !p[i] })); }}
+                style={{ color: checked[i] ? '#059669' : 'var(--text-muted)', background: checked[i] ? '#ecfdf5' : 'transparent' }}>
+                <CheckCircle className="size-4" />
+              </Button>
               <span style={{ flex: 1, fontWeight: 600, fontSize: '0.85rem', color: checked[i] ? '#059669' : 'var(--text)', textDecoration: checked[i] ? 'line-through' : 'none' }}>
                 Step {i + 1}: {step.title}
               </span>
@@ -461,7 +468,7 @@ function StepList({ steps, title }) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -1061,7 +1068,7 @@ export default function GSTReturns() {
     <div className="dashboard-container">
       {/* Header row: title + period selector + portal link */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
-        <h1 className="page-title" style={{ margin: 0 }}>GST Returns</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground" style={{ margin: 0 }}>GST Returns</h1>
         <HelpButton title="GST Returns — how to use">
           <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
             <li><strong>Pick a period</strong> — Monthly / Quarterly (QRMP) / Full Year, then the specific month + year.</li>
@@ -1073,32 +1080,50 @@ export default function GSTReturns() {
           </ul>
         </HelpButton>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flex: 1, flexWrap: 'wrap' }}>
-          <select className="form-input" value={filterMode} onChange={e => setFilterMode(e.target.value)} style={{ width: 'auto', minWidth: '120px' }}>
-            <option value="month">Monthly</option>
-            <option value="quarter">Quarterly (QRMP)</option>
-            <option value="fy">Full Year</option>
-          </select>
+          <Select value={filterMode} onValueChange={setFilterMode}>
+            <SelectTrigger className="w-full" style={{ width: 'auto', minWidth: '120px' }}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="month">Monthly</SelectItem>
+              <SelectItem value="quarter">Quarterly (QRMP)</SelectItem>
+              <SelectItem value="fy">Full Year</SelectItem>
+            </SelectContent>
+          </Select>
           {filterMode === 'fy' ? (
-            <select className="form-input" value={fyFilter} onChange={e => setFyFilter(e.target.value)} style={{ width: 'auto' }}>
-              {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
-            </select>
+            <Select value={fyFilter} onValueChange={setFyFilter}>
+              <SelectTrigger className="w-full" style={{ width: 'auto', minWidth: '140px' }}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {fyOptions.map(fy => <SelectItem key={fy.value} value={fy.value}>{fy.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
           ) : filterMode === 'quarter' ? (
             <>
-              <select className="form-input" value={quarterFilter} onChange={e => setQuarterFilter(e.target.value)} style={{ width: 'auto' }}>
-                {QUARTERS.map(q => <option key={q.id} value={q.id}>{q.label}</option>)}
-              </select>
-              <select className="form-input" value={yearFilter} onChange={e => setYearFilter(e.target.value)} style={{ width: 'auto', minWidth: '80px' }}>
-                {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
-              </select>
+              <Select value={quarterFilter} onValueChange={setQuarterFilter}>
+                <SelectTrigger className="w-full" style={{ width: 'auto', minWidth: '140px' }}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {QUARTERS.map(q => <SelectItem key={q.id} value={q.id}>{q.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={yearFilter} onValueChange={setYearFilter}>
+                <SelectTrigger className="w-full" style={{ width: 'auto', minWidth: '80px' }}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {yearOptions.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </>
           ) : (
             <>
-              <select className="form-input" value={monthFilter} onChange={e => setMonthFilter(e.target.value)} style={{ width: 'auto' }}>
-                {MONTHS.map((m, i) => <option key={i} value={i}>{m}</option>)}
-              </select>
-              <select className="form-input" value={yearFilter} onChange={e => setYearFilter(e.target.value)} style={{ width: 'auto', minWidth: '80px' }}>
-                {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
-              </select>
+              <Select value={monthFilter} onValueChange={setMonthFilter}>
+                <SelectTrigger className="w-full" style={{ width: 'auto', minWidth: '120px' }}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {MONTHS.map((m, i) => <SelectItem key={i} value={String(i)}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={yearFilter} onValueChange={setYearFilter}>
+                <SelectTrigger className="w-full" style={{ width: 'auto', minWidth: '80px' }}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {yearOptions.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </>
           )}
           {/* Filing status — v1.10.18: clickable to toggle. Reported: "in
@@ -1115,9 +1140,11 @@ export default function GSTReturns() {
             3B {periodFiling.gstr3b ? 'Filed' : 'Pending'}
           </button>
         </div>
-        <a href="https://gst.gov.in" target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ whiteSpace: 'nowrap' }}>
-          <ExternalLink size={14} /> GST Portal
-        </a>
+        <Button asChild style={{ whiteSpace: 'nowrap' }}>
+          <a href="https://gst.gov.in" target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="size-4" /> GST Portal
+          </a>
+        </Button>
       </div>
 
       {/* Warnings — collapsed by default, only errors show */}
@@ -1137,7 +1164,7 @@ export default function GSTReturns() {
 
       {/* Compact summary + tabs in one row */}
       <div style={{ display: 'flex', gap: '1rem', alignItems: 'stretch', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        <div className="glass-panel" style={{ padding: '0.75rem 1rem', flex: 1, minWidth: '200px', display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+        <Card className="py-0" style={{ padding: '0.75rem 1rem', flex: 1, minWidth: '200px', display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '1.5rem' }}>
           <div><p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Invoices</p><strong style={{ fontSize: '1.25rem' }}>{filteredBills.length}</strong></div>
           <div style={{ width: '1px', height: '2rem', background: 'var(--border)' }} />
           <div><p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Taxable</p><strong style={{ fontSize: '1rem' }}>{formatCurrency(grandTotals.taxable)}</strong></div>
@@ -1145,7 +1172,7 @@ export default function GSTReturns() {
           <div><p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Tax</p><strong style={{ fontSize: '1rem' }}>{formatCurrency(totalTax)}</strong></div>
           <div style={{ width: '1px', height: '2rem', background: 'var(--border)' }} />
           <div><p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Net Payable</p><strong style={{ fontSize: '1rem', color: 'var(--primary)' }}>{formatCurrency(netPayable)}</strong></div>
-        </div>
+        </Card>
       </div>
 
       {/* Tabs */}
@@ -1157,10 +1184,10 @@ export default function GSTReturns() {
           { id: 'tds', label: 'TDS / TCS Report', icon: FileText },
           { id: 'guide', label: 'Filing Guide', icon: BookOpen },
         ].map(tab => (
-          <button key={tab.id} className={`btn ${activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab(tab.id)} style={{ fontSize: '0.82rem', padding: '0.4rem 0.75rem' }}>
-            <tab.icon size={14} /> {tab.label}
-          </button>
+          <Button key={tab.id} variant={activeTab === tab.id ? 'default' : 'outline'}
+            onClick={() => setActiveTab(tab.id)}>
+            <tab.icon className="size-4" /> {tab.label}
+          </Button>
         ))}
       </div>
 
@@ -1169,227 +1196,247 @@ export default function GSTReturns() {
         <>
           {/* Actions bar */}
           <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button className="btn btn-primary" onClick={exportGSTR1JSON} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Upload size={13} /> JSON Export</button>
-            <button className="btn btn-secondary" onClick={exportB2B} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> B2B</button>
-            <button className="btn btn-secondary" onClick={exportB2C} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> B2C</button>
-            <button className="btn btn-secondary" onClick={exportHSN} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> HSN</button>
-            <button className="btn btn-secondary" onClick={exportCDNR} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> CDNR</button>
-            <button className="btn btn-secondary" onClick={exportDocSummary} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> Docs</button>
+            <Button size="sm" onClick={exportGSTR1JSON}><Upload className="size-4" /> JSON Export</Button>
+            <Button variant="outline" size="sm" onClick={exportB2B}><Download className="size-4" /> B2B</Button>
+            <Button variant="outline" size="sm" onClick={exportB2C}><Download className="size-4" /> B2C</Button>
+            <Button variant="outline" size="sm" onClick={exportHSN}><Download className="size-4" /> HSN</Button>
+            <Button variant="outline" size="sm" onClick={exportCDNR}><Download className="size-4" /> CDNR</Button>
+            <Button variant="outline" size="sm" onClick={exportDocSummary}><Download className="size-4" /> Docs</Button>
             {!periodFiling.gstr1 && (
-              <button className="btn btn-secondary" onClick={() => markFiled('gstr1')} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>
-                <CheckCircle size={13} /> Mark Filed
-              </button>
+              <Button variant="outline" size="sm" onClick={() => markFiled('gstr1')} style={{ marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>
+                <CheckCircle className="size-4" /> Mark Filed
+              </Button>
             )}
           </div>
 
           {/* B2B — Table 4A */}
-          <div className="glass-panel mb-4">
-            <div className="table-header">
-              <h3>B2B Sales — Table 4A</h3>
-              <span className="text-muted" style={{ fontSize: '0.82rem' }}>{b2bRows.length} invoice{b2bRows.length !== 1 ? 's' : ''}</span>
-            </div>
+          <Card className="mb-4">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center justify-between text-base">
+                B2B Sales — Table 4A
+                <span className="text-sm font-normal text-muted-foreground">{b2bRows.length} invoice{b2bRows.length !== 1 ? 's' : ''}</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
             {b2bRows.length === 0 ? (
-              <p style={{ padding: '1rem 1.25rem', margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>No B2B invoices for this period.</p>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>No B2B invoices for this period.</p>
             ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead><tr>
-                    <th>GSTIN</th><th>Client</th><th>Invoice No</th><th>Date</th><th>POS</th><th>Type</th>
-                    <th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>CGST</th>
-                    <th style={{ textAlign: 'right' }}>SGST</th><th style={{ textAlign: 'right' }}>IGST</th>
-                    <th style={{ textAlign: 'right' }}>Total</th>
-                  </tr></thead>
-                  <tbody>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader><TableRow>
+                    <TableHead>GSTIN</TableHead><TableHead>Client</TableHead><TableHead>Invoice No</TableHead><TableHead>Date</TableHead><TableHead>POS</TableHead><TableHead>Type</TableHead>
+                    <TableHead className="text-right">Taxable</TableHead><TableHead className="text-right">CGST</TableHead>
+                    <TableHead className="text-right">SGST</TableHead><TableHead className="text-right">IGST</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                  </TableRow></TableHeader>
+                  <TableBody>
                     {/* v1.10.6 — audit L13: was key={i}; use invoiceNo which is
                         stable across sorts. */}
                     {b2bRows.map((r, i) => (
-                      <tr key={r.invoiceNo || `b2b-${i}`}>
-                        <td><span className="invoice-badge">{r.gstin}</span></td>
-                        <td className="font-medium">{r.clientName}</td>
-                        <td>{r.invoiceNo}</td>
-                        <td className="text-muted">{r.date ? new Date(r.date).toLocaleDateString('en-IN') : ''}</td>
-                        <td className="text-muted">{r.pos}</td>
-                        <td><span className="type-badge">{r.supplyType}</span></td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.taxable)}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.cgst)}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.sgst)}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.igst)}</td>
-                        <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(r.total)}</td>
-                      </tr>
+                      <TableRow key={r.invoiceNo || `b2b-${i}`}>
+                        <TableCell><Badge variant="secondary">{r.gstin}</Badge></TableCell>
+                        <TableCell className="font-medium">{r.clientName}</TableCell>
+                        <TableCell>{r.invoiceNo}</TableCell>
+                        <TableCell className="text-muted-foreground">{r.date ? new Date(r.date).toLocaleDateString('en-IN') : ''}</TableCell>
+                        <TableCell className="text-muted-foreground">{r.pos}</TableCell>
+                        <TableCell><Badge variant="outline">{r.supplyType}</Badge></TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.taxable)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.cgst)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.sgst)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.igst)}</TableCell>
+                        <TableCell className="text-right font-bold">{formatCurrency(r.total)}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                  <tfoot><tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                    <td colSpan={6}>B2B Total</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.taxable)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.cgst)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.sgst)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.igst)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.total)}</td>
-                  </tr></tfoot>
-                </table>
+                  </TableBody>
+                  <TableFooter><TableRow className="font-bold border-t-2">
+                    <TableCell colSpan={6}>B2B Total</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2bTotals.taxable)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2bTotals.cgst)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2bTotals.sgst)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2bTotals.igst)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2bTotals.total)}</TableCell>
+                  </TableRow></TableFooter>
+                </Table>
               </div>
             )}
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Credit/Debit Notes — Table 9B */}
           {creditNotes.length > 0 && (
-            <div className="glass-panel mb-4">
-              <div className="table-header">
-                <h3>Credit/Debit Notes — Table 9B</h3>
-                <span className="text-muted" style={{ fontSize: '0.85rem' }}>{creditNotes.length} note{creditNotes.length !== 1 ? 's' : ''}</span>
-              </div>
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead><tr><th>GSTIN</th><th>Client</th><th>Note No</th><th>Date</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>Tax</th><th style={{ textAlign: 'right' }}>Total</th></tr></thead>
-                  <tbody>
+            <Card className="mb-4">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center justify-between text-base">
+                  Credit/Debit Notes — Table 9B
+                  <span className="text-sm font-normal text-muted-foreground">{creditNotes.length} note{creditNotes.length !== 1 ? 's' : ''}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader><TableRow><TableHead>GSTIN</TableHead><TableHead>Client</TableHead><TableHead>Note No</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Taxable</TableHead><TableHead className="text-right">Tax</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
+                  <TableBody>
                     {/* v1.10.6 — audit L13: was key={i}; use bill.id which is stable. */}
                     {creditNotes.map((bill, i) => {
                       const { client, totals } = bill.data;
                       return (
-                        <tr key={bill.id || `cn-${i}`}>
-                          <td><span className="invoice-badge">{client?.gstin || 'Unregistered'}</span></td>
-                          <td className="font-medium">{client?.name || bill.clientName}</td>
-                          <td>{bill.invoiceNumber}</td>
-                          <td className="text-muted">{bill.invoiceDate ? new Date(bill.invoiceDate).toLocaleDateString('en-IN') : ''}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(getTaxableAmount(totals))}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency((totals?.cgst || 0) + (totals?.sgst || 0) + (totals?.igst || 0))}</td>
-                          <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(totals?.total || 0)}</td>
-                        </tr>
+                        <TableRow key={bill.id || `cn-${i}`}>
+                          <TableCell><Badge variant="secondary">{client?.gstin || 'Unregistered'}</Badge></TableCell>
+                          <TableCell className="font-medium">{client?.name || bill.clientName}</TableCell>
+                          <TableCell>{bill.invoiceNumber}</TableCell>
+                          <TableCell className="text-muted-foreground">{bill.invoiceDate ? new Date(bill.invoiceDate).toLocaleDateString('en-IN') : ''}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(getTaxableAmount(totals))}</TableCell>
+                          <TableCell className="text-right">{formatCurrency((totals?.cgst || 0) + (totals?.sgst || 0) + (totals?.igst || 0))}</TableCell>
+                          <TableCell className="text-right font-bold">{formatCurrency(totals?.total || 0)}</TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
-            </div>
+              </CardContent>
+            </Card>
           )}
 
           {/* B2C — Table 7 (only show if data exists) */}
-          <div className="glass-panel mb-4">
-            <div className="table-header">
-              <h3>B2C Sales — Table 7</h3>
-              <span className="text-muted" style={{ fontSize: '0.82rem' }}>
-                {b2cBills.length} invoice{b2cBills.length !== 1 ? 's' : ''}
-                {b2cLarge.length > 0 && <> ({b2cLarge.length} B2C Large)</>}
-              </span>
-            </div>
+          <Card className="mb-4">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center justify-between text-base">
+                B2C Sales — Table 7
+                <span className="text-sm font-normal text-muted-foreground">
+                  {b2cBills.length} invoice{b2cBills.length !== 1 ? 's' : ''}
+                  {b2cLarge.length > 0 && <> ({b2cLarge.length} B2C Large)</>}
+                </span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
             {b2cRates.length === 0 ? (
-              <p style={{ padding: '1rem 1.25rem', margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>No B2C invoices for this period.</p>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>No B2C invoices for this period.</p>
             ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead><tr><th>Rate %</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>CGST</th><th style={{ textAlign: 'right' }}>SGST</th><th style={{ textAlign: 'right' }}>IGST</th><th style={{ textAlign: 'right' }}>Total</th></tr></thead>
-                  <tbody>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader><TableRow><TableHead>Rate %</TableHead><TableHead className="text-right">Taxable</TableHead><TableHead className="text-right">CGST</TableHead><TableHead className="text-right">SGST</TableHead><TableHead className="text-right">IGST</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
+                  <TableBody>
                     {b2cRates.map(rate => {
                       const d = b2cByRate[rate];
                       return (
-                        <tr key={rate}>
-                          <td><span className="type-badge">{rate}%</span></td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(d.taxable)}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(d.cgst)}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(d.sgst)}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(d.igst)}</td>
-                          <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(d.total)}</td>
-                        </tr>
+                        <TableRow key={rate}>
+                          <TableCell><Badge variant="outline">{rate}%</Badge></TableCell>
+                          <TableCell className="text-right">{formatCurrency(d.taxable)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(d.cgst)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(d.sgst)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(d.igst)}</TableCell>
+                          <TableCell className="text-right font-bold">{formatCurrency(d.total)}</TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                  <tfoot><tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                    <td>B2C Total</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.taxable)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.cgst)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.sgst)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.igst)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.total)}</td>
-                  </tr></tfoot>
-                </table>
+                  </TableBody>
+                  <TableFooter><TableRow className="font-bold border-t-2">
+                    <TableCell>B2C Total</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2cTotals.taxable)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2cTotals.cgst)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2cTotals.sgst)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2cTotals.igst)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(b2cTotals.total)}</TableCell>
+                  </TableRow></TableFooter>
+                </Table>
               </div>
             )}
-          </div>
+            </CardContent>
+          </Card>
 
           {/* HSN Summary — Table 12 */}
-          <div className="glass-panel mb-4">
-            <div className="table-header">
-              <h3>HSN Summary — Table 12</h3>
-              <span className="text-muted" style={{ fontSize: '0.82rem' }}>{hsnRows.length} code{hsnRows.length !== 1 ? 's' : ''}</span>
-            </div>
+          <Card className="mb-4">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center justify-between text-base">
+                HSN Summary — Table 12
+                <span className="text-sm font-normal text-muted-foreground">{hsnRows.length} code{hsnRows.length !== 1 ? 's' : ''}</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
             {hsnRows.length === 0 ? (
-              <p style={{ padding: '1rem 1.25rem', margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>No items found.</p>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>No items found.</p>
             ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead><tr><th>HSN</th><th>Description</th><th style={{ textAlign: 'right' }}>Qty</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>CGST</th><th style={{ textAlign: 'right' }}>SGST</th><th style={{ textAlign: 'right' }}>IGST</th><th style={{ textAlign: 'right' }}>Total Tax</th></tr></thead>
-                  <tbody>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader><TableRow><TableHead>HSN</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Qty</TableHead><TableHead className="text-right">Taxable</TableHead><TableHead className="text-right">CGST</TableHead><TableHead className="text-right">SGST</TableHead><TableHead className="text-right">IGST</TableHead><TableHead className="text-right">Total Tax</TableHead></TableRow></TableHeader>
+                  <TableBody>
                     {/* v1.10.6 — audit L13: HSN code is unique per row. */}
                     {hsnRows.map((r, i) => (
-                      <tr key={r.hsn || `hsn-${i}`}>
-                        <td><span className="invoice-badge">{r.hsn}</span></td>
-                        <td className="font-medium">{r.description}</td>
-                        <td style={{ textAlign: 'right' }}>{r.quantity}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.taxable)}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.cgst)}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.sgst)}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.igst)}</td>
-                        <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(r.totalTax)}</td>
-                      </tr>
+                      <TableRow key={r.hsn || `hsn-${i}`}>
+                        <TableCell><Badge variant="secondary">{r.hsn}</Badge></TableCell>
+                        <TableCell className="font-medium">{r.description}</TableCell>
+                        <TableCell className="text-right">{r.quantity}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.taxable)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.cgst)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.sgst)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.igst)}</TableCell>
+                        <TableCell className="text-right font-bold">{formatCurrency(r.totalTax)}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                  <tfoot><tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                    <td colSpan={2}>Total</td>
-                    <td style={{ textAlign: 'right' }}>{hsnRows.reduce((s, r) => s + r.quantity, 0)}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(hsnRows.reduce((s, r) => s + r.taxable, 0))}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(hsnRows.reduce((s, r) => s + r.cgst, 0))}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(hsnRows.reduce((s, r) => s + r.sgst, 0))}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(hsnRows.reduce((s, r) => s + r.igst, 0))}</td>
-                    <td style={{ textAlign: 'right' }}>{formatCurrency(hsnRows.reduce((s, r) => s + r.totalTax, 0))}</td>
-                  </tr></tfoot>
-                </table>
+                  </TableBody>
+                  <TableFooter><TableRow className="font-bold border-t-2">
+                    <TableCell colSpan={2}>Total</TableCell>
+                    <TableCell className="text-right">{hsnRows.reduce((s, r) => s + r.quantity, 0)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(hsnRows.reduce((s, r) => s + r.taxable, 0))}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(hsnRows.reduce((s, r) => s + r.cgst, 0))}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(hsnRows.reduce((s, r) => s + r.sgst, 0))}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(hsnRows.reduce((s, r) => s + r.igst, 0))}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(hsnRows.reduce((s, r) => s + r.totalTax, 0))}</TableCell>
+                  </TableRow></TableFooter>
+                </Table>
               </div>
             )}
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Document Summary — Table 13 */}
-          <div className="glass-panel mb-4">
-            <div className="table-header"><h3>Document Summary — Table 13</h3></div>
+          <Card className="mb-4">
+            <CardHeader className="pb-3"><CardTitle className="text-base">Document Summary — Table 13</CardTitle></CardHeader>
+            <CardContent>
             {Object.keys(docSummary).length === 0 ? (
-              <p style={{ padding: '1rem 1.25rem', margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>No documents issued.</p>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>No documents issued.</p>
             ) : (
-              <div className="table-scroll">
-                <table className="data-table" style={{ minWidth: '400px' }}>
-                  <thead><tr><th>Document Type</th><th>From</th><th>To</th><th style={{ textAlign: 'right' }}>Total Issued</th></tr></thead>
-                  <tbody>
+              <div className="overflow-x-auto">
+                <Table style={{ minWidth: '400px' }}>
+                  <TableHeader><TableRow><TableHead>Document Type</TableHead><TableHead>From</TableHead><TableHead>To</TableHead><TableHead className="text-right">Total Issued</TableHead></TableRow></TableHeader>
+                  <TableBody>
                     {Object.entries(docSummary).map(([prefix, d]) => (
-                      <tr key={prefix}>
-                        <td className="font-medium">{d.type}</td>
-                        <td className="text-muted">{d.from}</td>
-                        <td className="text-muted">{d.to}</td>
-                        <td style={{ textAlign: 'right' }} className="font-bold">{d.total}</td>
-                      </tr>
+                      <TableRow key={prefix}>
+                        <TableCell className="font-medium">{d.type}</TableCell>
+                        <TableCell className="text-muted-foreground">{d.from}</TableCell>
+                        <TableCell className="text-muted-foreground">{d.to}</TableCell>
+                        <TableCell className="text-right font-bold">{d.total}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             )}
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Grand Summary */}
-          <div className="glass-panel">
-            <div className="table-header"><h3>GSTR-1 Summary Totals</h3></div>
-            <div className="table-scroll">
-              <table className="data-table">
-                <thead><tr><th>Category</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>CGST</th><th style={{ textAlign: 'right' }}>SGST</th><th style={{ textAlign: 'right' }}>IGST</th><th style={{ textAlign: 'right' }}>Total</th></tr></thead>
-                <tbody>
-                  <tr><td className="font-medium">B2B Sales</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.taxable)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.cgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.sgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.igst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2bTotals.total)}</td></tr>
-                  <tr><td className="font-medium">B2C Sales</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.taxable)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.cgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.sgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.igst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(b2cTotals.total)}</td></tr>
-                </tbody>
-                <tfoot><tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                  <td>Grand Total</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.taxable)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.cgst)}</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.sgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.igst)}</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.total)}</td>
-                </tr></tfoot>
-              </table>
+          <Card>
+            <CardHeader className="pb-3"><CardTitle className="text-base">GSTR-1 Summary Totals</CardTitle></CardHeader>
+            <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader><TableRow><TableHead>Category</TableHead><TableHead className="text-right">Taxable</TableHead><TableHead className="text-right">CGST</TableHead><TableHead className="text-right">SGST</TableHead><TableHead className="text-right">IGST</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  <TableRow><TableCell className="font-medium">B2B Sales</TableCell><TableCell className="text-right">{formatCurrency(b2bTotals.taxable)}</TableCell><TableCell className="text-right">{formatCurrency(b2bTotals.cgst)}</TableCell><TableCell className="text-right">{formatCurrency(b2bTotals.sgst)}</TableCell><TableCell className="text-right">{formatCurrency(b2bTotals.igst)}</TableCell><TableCell className="text-right">{formatCurrency(b2bTotals.total)}</TableCell></TableRow>
+                  <TableRow><TableCell className="font-medium">B2C Sales</TableCell><TableCell className="text-right">{formatCurrency(b2cTotals.taxable)}</TableCell><TableCell className="text-right">{formatCurrency(b2cTotals.cgst)}</TableCell><TableCell className="text-right">{formatCurrency(b2cTotals.sgst)}</TableCell><TableCell className="text-right">{formatCurrency(b2cTotals.igst)}</TableCell><TableCell className="text-right">{formatCurrency(b2cTotals.total)}</TableCell></TableRow>
+                </TableBody>
+                <TableFooter><TableRow className="font-bold border-t-2">
+                  <TableCell>Grand Total</TableCell>
+                  <TableCell className="text-right">{formatCurrency(grandTotals.taxable)}</TableCell><TableCell className="text-right">{formatCurrency(grandTotals.cgst)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(grandTotals.sgst)}</TableCell><TableCell className="text-right">{formatCurrency(grandTotals.igst)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(grandTotals.total)}</TableCell>
+                </TableRow></TableFooter>
+              </Table>
             </div>
-          </div>
+            </CardContent>
+          </Card>
         </>
       )}
 
@@ -1398,29 +1445,31 @@ export default function GSTReturns() {
         <>
           {/* Actions */}
           <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.75rem', alignItems: 'center' }}>
-            <button className="btn btn-secondary" onClick={exportGSTR3B} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> 3B CSV</button>
-            <button className="btn btn-primary" onClick={exportGSTR3BJSON} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Upload size={13} /> 3B JSON</button>
+            <Button variant="outline" size="sm" onClick={exportGSTR3B}><Download className="size-4" /> 3B CSV</Button>
+            <Button size="sm" onClick={exportGSTR3BJSON}><Upload className="size-4" /> 3B JSON</Button>
             {!periodFiling.gstr3b && (
-              <button className="btn btn-secondary" onClick={() => markFiled('gstr3b')} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>
-                <CheckCircle size={13} /> Mark Filed
-              </button>
+              <Button variant="outline" size="sm" onClick={() => markFiled('gstr3b')} style={{ marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>
+                <CheckCircle className="size-4" /> Mark Filed
+              </Button>
             )}
           </div>
 
           {/* Table 3.1 — Output Tax */}
-          <div className="glass-panel mb-4">
-            <div className="table-header"><h3>Table 3.1 — Outward Supplies & Tax</h3></div>
-            <div className="table-scroll">
-              <table className="data-table" style={{ minWidth: '600px' }}>
-                <thead><tr><th>Nature of Supplies</th><th style={{ textAlign: 'right' }}>Taxable Value</th><th style={{ textAlign: 'right' }}>IGST</th><th style={{ textAlign: 'right' }}>CGST</th><th style={{ textAlign: 'right' }}>SGST</th></tr></thead>
-                <tbody>
-                  <tr><td className="font-medium">(a) Outward taxable supplies (other than zero-rated, nil-rated and exempted)</td><td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.taxable)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.igst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.cgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(grandTotals.sgst)}</td></tr>
-                  <tr><td className="font-medium">(b) Zero-rated supplies</td><td style={{ textAlign: 'right' }}>{formatCurrency(0)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(0)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(0)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(0)}</td></tr>
-                  <tr><td className="font-medium">(c) Non-GST supplies</td><td style={{ textAlign: 'right' }}>{formatCurrency(0)}</td><td colSpan={3} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>N/A</td></tr>
-                </tbody>
-              </table>
+          <Card className="mb-4">
+            <CardHeader className="pb-3"><CardTitle className="text-base">Table 3.1 — Outward Supplies & Tax</CardTitle></CardHeader>
+            <CardContent>
+            <div className="overflow-x-auto">
+              <Table style={{ minWidth: '600px' }}>
+                <TableHeader><TableRow><TableHead>Nature of Supplies</TableHead><TableHead className="text-right">Taxable Value</TableHead><TableHead className="text-right">IGST</TableHead><TableHead className="text-right">CGST</TableHead><TableHead className="text-right">SGST</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  <TableRow><TableCell className="font-medium">(a) Outward taxable supplies (other than zero-rated, nil-rated and exempted)</TableCell><TableCell className="text-right">{formatCurrency(grandTotals.taxable)}</TableCell><TableCell className="text-right">{formatCurrency(grandTotals.igst)}</TableCell><TableCell className="text-right">{formatCurrency(grandTotals.cgst)}</TableCell><TableCell className="text-right">{formatCurrency(grandTotals.sgst)}</TableCell></TableRow>
+                  <TableRow><TableCell className="font-medium">(b) Zero-rated supplies</TableCell><TableCell className="text-right">{formatCurrency(0)}</TableCell><TableCell className="text-right">{formatCurrency(0)}</TableCell><TableCell className="text-right">{formatCurrency(0)}</TableCell><TableCell className="text-right">{formatCurrency(0)}</TableCell></TableRow>
+                  <TableRow><TableCell className="font-medium">(c) Non-GST supplies</TableCell><TableCell className="text-right">{formatCurrency(0)}</TableCell><TableCell colSpan={3} className="text-center text-muted-foreground">N/A</TableCell></TableRow>
+                </TableBody>
+              </Table>
             </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Table 3.2 — Inter-state Supplies */}
           {(() => {
@@ -1441,63 +1490,69 @@ export default function GSTReturns() {
             const rows = Object.values(interStateB2C);
             if (rows.length === 0) return null;
             return (
-              <div className="glass-panel mb-4">
-                <div className="table-header"><h3>Table 3.2 — Inter-state Supplies to Unregistered Persons</h3></div>
-                <div className="table-scroll">
-                  <table className="data-table" style={{ minWidth: '400px' }}>
-                    <thead><tr><th>Place of Supply</th><th style={{ textAlign: 'right' }}>Taxable Value</th><th style={{ textAlign: 'right' }}>IGST</th></tr></thead>
-                    <tbody>
+              <Card className="mb-4">
+                <CardHeader className="pb-3"><CardTitle className="text-base">Table 3.2 — Inter-state Supplies to Unregistered Persons</CardTitle></CardHeader>
+                <CardContent>
+                <div className="overflow-x-auto">
+                  <Table style={{ minWidth: '400px' }}>
+                    <TableHeader><TableRow><TableHead>Place of Supply</TableHead><TableHead className="text-right">Taxable Value</TableHead><TableHead className="text-right">IGST</TableHead></TableRow></TableHeader>
+                    <TableBody>
                       {rows.map((r, i) => (
-                        <tr key={i}><td className="font-medium">{r.pos}</td><td style={{ textAlign: 'right' }}>{formatCurrency(r.taxable)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(r.igst)}</td></tr>
+                        <TableRow key={i}><TableCell className="font-medium">{r.pos}</TableCell><TableCell className="text-right">{formatCurrency(r.taxable)}</TableCell><TableCell className="text-right">{formatCurrency(r.igst)}</TableCell></TableRow>
                       ))}
-                    </tbody>
-                    <tfoot><tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                      <td>Total</td><td style={{ textAlign: 'right' }}>{formatCurrency(rows.reduce((s, r) => s + r.taxable, 0))}</td><td style={{ textAlign: 'right' }}>{formatCurrency(rows.reduce((s, r) => s + r.igst, 0))}</td>
-                    </tr></tfoot>
-                  </table>
+                    </TableBody>
+                    <TableFooter><TableRow className="font-bold border-t-2">
+                      <TableCell>Total</TableCell><TableCell className="text-right">{formatCurrency(rows.reduce((s, r) => s + r.taxable, 0))}</TableCell><TableCell className="text-right">{formatCurrency(rows.reduce((s, r) => s + r.igst, 0))}</TableCell>
+                    </TableRow></TableFooter>
+                  </Table>
                 </div>
-              </div>
+                </CardContent>
+              </Card>
             );
           })()}
 
           {/* Table 4 — ITC */}
-          <div className="glass-panel mb-4">
-            <div className="table-header"><h3>Table 4 — Eligible ITC (from Expenses & Purchases)</h3></div>
-            <div className="table-scroll">
-              <table className="data-table" style={{ minWidth: '500px' }}>
-                <thead><tr><th>Details</th><th style={{ textAlign: 'right' }}>IGST</th><th style={{ textAlign: 'right' }}>CGST</th><th style={{ textAlign: 'right' }}>SGST</th></tr></thead>
-                <tbody>
-                  <tr><td className="font-medium">(A) ITC Available — All other ITC</td><td style={{ textAlign: 'right' }}>{formatCurrency(itcFromExpenses.igst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(itcFromExpenses.cgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(itcFromExpenses.sgst)}</td></tr>
-                  <tr className="font-bold"><td>Net ITC Available</td><td style={{ textAlign: 'right' }}>{formatCurrency(itcFromExpenses.igst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(itcFromExpenses.cgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(itcFromExpenses.sgst)}</td></tr>
-                </tbody>
-              </table>
+          <Card className="mb-4">
+            <CardHeader className="pb-3"><CardTitle className="text-base">Table 4 — Eligible ITC (from Expenses & Purchases)</CardTitle></CardHeader>
+            <CardContent>
+            <div className="overflow-x-auto">
+              <Table style={{ minWidth: '500px' }}>
+                <TableHeader><TableRow><TableHead>Details</TableHead><TableHead className="text-right">IGST</TableHead><TableHead className="text-right">CGST</TableHead><TableHead className="text-right">SGST</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  <TableRow><TableCell className="font-medium">(A) ITC Available — All other ITC</TableCell><TableCell className="text-right">{formatCurrency(itcFromExpenses.igst)}</TableCell><TableCell className="text-right">{formatCurrency(itcFromExpenses.cgst)}</TableCell><TableCell className="text-right">{formatCurrency(itcFromExpenses.sgst)}</TableCell></TableRow>
+                  <TableRow className="font-bold"><TableCell>Net ITC Available</TableCell><TableCell className="text-right">{formatCurrency(itcFromExpenses.igst)}</TableCell><TableCell className="text-right">{formatCurrency(itcFromExpenses.cgst)}</TableCell><TableCell className="text-right">{formatCurrency(itcFromExpenses.sgst)}</TableCell></TableRow>
+                </TableBody>
+              </Table>
             </div>
-            <p className="field-hint" style={{ padding: '0.75rem 1.25rem' }}>
+            <p className="text-sm text-muted-foreground mt-3">
               ITC calculated from Expense Tracker and Purchase Bills entries with GST. Verify against GSTR-2B on the GST portal for actual eligible ITC.
             </p>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Table 6 — Tax Payment */}
-          <div className="glass-panel mb-4">
-            <div className="table-header"><h3>Table 6 — Tax Payment Summary</h3></div>
-            <div className="table-scroll">
-              <table className="data-table" style={{ minWidth: '600px' }}>
-                <thead><tr><th>Description</th><th style={{ textAlign: 'right' }}>IGST</th><th style={{ textAlign: 'right' }}>CGST</th><th style={{ textAlign: 'right' }}>SGST</th><th style={{ textAlign: 'right' }}>Total</th></tr></thead>
-                <tbody>
-                  <tr><td className="font-medium">Output Tax Liability</td><td style={{ textAlign: 'right' }}>{formatCurrency(outputTax.igst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(outputTax.cgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(outputTax.sgst)}</td><td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(outputTax.igst + outputTax.cgst + outputTax.sgst)}</td></tr>
-                  <tr><td className="font-medium" style={{ color: '#059669' }}>Less: ITC Claimed</td><td style={{ textAlign: 'right', color: '#059669' }}>-{formatCurrency(itcFromExpenses.igst)}</td><td style={{ textAlign: 'right', color: '#059669' }}>-{formatCurrency(itcFromExpenses.cgst)}</td><td style={{ textAlign: 'right', color: '#059669' }}>-{formatCurrency(itcFromExpenses.sgst)}</td><td style={{ textAlign: 'right', color: '#059669' }}>-{formatCurrency(itcFromExpenses.igst + itcFromExpenses.cgst + itcFromExpenses.sgst)}</td></tr>
-                </tbody>
-                <tfoot><tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                  <td>Net Tax Payable</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(netTax.igst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(netTax.cgst)}</td><td style={{ textAlign: 'right' }}>{formatCurrency(netTax.sgst)}</td>
-                  <td style={{ textAlign: 'right', color: 'var(--primary)', fontSize: '1.1rem' }}>{formatCurrency(netTax.igst + netTax.cgst + netTax.sgst)}</td>
-                </tr></tfoot>
-              </table>
+          <Card className="mb-4">
+            <CardHeader className="pb-3"><CardTitle className="text-base">Table 6 — Tax Payment Summary</CardTitle></CardHeader>
+            <CardContent>
+            <div className="overflow-x-auto">
+              <Table style={{ minWidth: '600px' }}>
+                <TableHeader><TableRow><TableHead>Description</TableHead><TableHead className="text-right">IGST</TableHead><TableHead className="text-right">CGST</TableHead><TableHead className="text-right">SGST</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  <TableRow><TableCell className="font-medium">Output Tax Liability</TableCell><TableCell className="text-right">{formatCurrency(outputTax.igst)}</TableCell><TableCell className="text-right">{formatCurrency(outputTax.cgst)}</TableCell><TableCell className="text-right">{formatCurrency(outputTax.sgst)}</TableCell><TableCell className="text-right font-bold">{formatCurrency(outputTax.igst + outputTax.cgst + outputTax.sgst)}</TableCell></TableRow>
+                  <TableRow><TableCell className="font-medium" style={{ color: '#059669' }}>Less: ITC Claimed</TableCell><TableCell className="text-right" style={{ color: '#059669' }}>-{formatCurrency(itcFromExpenses.igst)}</TableCell><TableCell className="text-right" style={{ color: '#059669' }}>-{formatCurrency(itcFromExpenses.cgst)}</TableCell><TableCell className="text-right" style={{ color: '#059669' }}>-{formatCurrency(itcFromExpenses.sgst)}</TableCell><TableCell className="text-right" style={{ color: '#059669' }}>-{formatCurrency(itcFromExpenses.igst + itcFromExpenses.cgst + itcFromExpenses.sgst)}</TableCell></TableRow>
+                </TableBody>
+                <TableFooter><TableRow className="font-bold border-t-2">
+                  <TableCell>Net Tax Payable</TableCell>
+                  <TableCell className="text-right">{formatCurrency(netTax.igst)}</TableCell><TableCell className="text-right">{formatCurrency(netTax.cgst)}</TableCell><TableCell className="text-right">{formatCurrency(netTax.sgst)}</TableCell>
+                  <TableCell className="text-right" style={{ color: 'var(--primary)', fontSize: '1.1rem' }}>{formatCurrency(netTax.igst + netTax.cgst + netTax.sgst)}</TableCell>
+                </TableRow></TableFooter>
+              </Table>
             </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Net Payable */}
-          <div className="glass-panel" style={{ padding: '1rem 1.25rem', textAlign: 'center' }}>
+          <Card style={{ padding: '1rem 1.25rem', textAlign: 'center' }} className="py-0">
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 0.25rem' }}>Net GST Payable</p>
             <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary)', margin: 0 }}>
               {formatCurrency(netPayable)}
@@ -1505,7 +1560,7 @@ export default function GSTReturns() {
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.25rem 0 0' }}>
               {netPayable === 0 ? 'ITC covers your liability' : 'Pay via Electronic Cash Ledger'}
             </p>
-          </div>
+          </Card>
         </>
       )}
 
@@ -1546,29 +1601,29 @@ export default function GSTReturns() {
         return (
           <>
             {/* Help banner */}
-            <div className="glass-panel" style={{ padding: '0.85rem 1rem', marginBottom: '0.75rem', borderLeft: '3px solid var(--primary)' }}>
+            <Card className="mb-3 py-0" style={{ padding: '0.85rem 1rem', borderLeft: '3px solid var(--primary)' }}>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
                 <strong>How to use:</strong> Download your GSTR-2B JSON from the GST portal
                 (<a href="https://services.gst.gov.in/services/auth/dashboard" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>services.gst.gov.in</a>
                 {' '}→ Returns → GSTR-2B → Download JSON), then click <strong>Import 2B JSON</strong> below.
                 We match each 2B entry against your <em>Purchase Bills</em> by supplier GSTIN + invoice number, and flag mismatches so you can claim ITC accurately.
               </p>
-            </div>
+            </Card>
 
             {/* Actions */}
             <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <input ref={gstr2bInputRef} type="file" accept=".json,application/json" onChange={handleImport2B} style={{ display: 'none' }} />
-              <button className="btn btn-primary" onClick={() => gstr2bInputRef.current?.click()} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
-                <Upload size={13} /> Import 2B JSON
-              </button>
+              <Button size="sm" onClick={() => gstr2bInputRef.current?.click()}>
+                <Upload className="size-4" /> Import 2B JSON
+              </Button>
               {gstr2bData && (
                 <>
-                  <button className="btn btn-secondary" onClick={exportReconCSV} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
-                    <Download size={13} /> Export reconciliation CSV
-                  </button>
-                  <button className="btn btn-secondary" onClick={() => { setGstr2bData(null); setGstr2bFilter('all'); }} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
+                  <Button variant="outline" size="sm" onClick={exportReconCSV}>
+                    <Download className="size-4" /> Export reconciliation CSV
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => { setGstr2bData(null); setGstr2bFilter('all'); }}>
                     Clear
-                  </button>
+                  </Button>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>
                     Imported for {gstr2bData.gstin || '?'} · period {gstr2bData.rtnprd || gstr2bData.fp || '?'}
                   </span>
@@ -1577,7 +1632,7 @@ export default function GSTReturns() {
             </div>
 
             {!gstr2bData && (
-              <div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+              <Card className="py-0" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                 <CheckCircle size={36} style={{ color: 'var(--text-muted)', marginBottom: '0.5rem' }} />
                 <p style={{ margin: 0, fontSize: '0.9rem' }}>Import your GSTR-2B JSON to reconcile against your purchase records.</p>
                 {purchases.length === 0 && (
@@ -1585,13 +1640,13 @@ export default function GSTReturns() {
                     ⚠ You have no purchase bills recorded yet. Add some in the Purchases view first, otherwise everything will show as "2B only".
                   </p>
                 )}
-              </div>
+              </Card>
             )}
 
             {gstr2bData && (
               <>
                 {/* Summary stats */}
-                <div className="glass-panel" style={{ padding: '0.85rem 1rem', marginBottom: '0.75rem' }}>
+                <Card className="mb-3 py-0" style={{ padding: '0.85rem 1rem' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
                     {[
                       { k: 'all', label: 'Total entries', count: stats.total, color: 'var(--text-primary)' },
@@ -1600,60 +1655,60 @@ export default function GSTReturns() {
                       { k: 'book_only', label: '⚠ Books only', count: stats.book_only, color: '#dc2626' },
                       { k: 'twob_only', label: '⚠ 2B only', count: stats.twob_only, color: '#7c3aed' },
                     ].map(s => (
-                      <button key={s.k}
+                      <Button key={s.k}
+                        variant={gstr2bFilter === s.k ? 'default' : 'outline'}
                         onClick={() => setGstr2bFilter(s.k)}
-                        className={gstr2bFilter === s.k ? 'type-chip type-chip-active' : 'type-chip'}
-                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.1rem', padding: '0.5rem 0.7rem', textAlign: 'left' }}>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{s.label}</span>
-                        <strong style={{ fontSize: '1.05rem', color: s.color }}>{s.count}</strong>
-                      </button>
+                        className="h-auto flex-col items-start gap-0.5 px-3 py-2 text-left">
+                        <span style={{ fontSize: '0.7rem', color: gstr2bFilter === s.k ? 'inherit' : 'var(--text-muted)' }}>{s.label}</span>
+                        <strong style={{ fontSize: '1.05rem', color: gstr2bFilter === s.k ? 'inherit' : s.color }}>{s.count}</strong>
+                      </Button>
                     ))}
                   </div>
-                </div>
+                </Card>
 
                 {/* Table */}
-                <div className="glass-panel" style={{ padding: 0, overflowX: 'auto' }}>
-                  <table className="data-table" style={{ width: '100%', minWidth: '900px' }}>
-                    <thead>
-                      <tr>
-                        <th>Status</th>
-                        <th>Supplier</th>
-                        <th>Invoice No.</th>
-                        <th>Date</th>
-                        <th style={{ textAlign: 'right' }}>2B Value</th>
-                        <th style={{ textAlign: 'right' }}>Books Value</th>
-                        <th style={{ textAlign: 'right' }}>Diff</th>
-                        <th>ITC</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <Card className="py-0" style={{ padding: 0, overflowX: 'auto' }}>
+                  <Table style={{ width: '100%', minWidth: '900px' }}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Supplier</TableHead>
+                        <TableHead>Invoice No.</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">2B Value</TableHead>
+                        <TableHead className="text-right">Books Value</TableHead>
+                        <TableHead className="text-right">Diff</TableHead>
+                        <TableHead>ITC</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {visibleRows.length === 0 ? (
-                        <tr><td colSpan="8" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>No entries match this filter.</td></tr>
+                        <TableRow><TableCell colSpan="8" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>No entries match this filter.</TableCell></TableRow>
                       ) : visibleRows.map((r, i) => {
                         const badge = STATUS_BADGES[r.status];
                         const diff = r.twoBVal - r.bookVal;
                         return (
                           // v1.10.6 — audit L13: use invoice + GSTIN combo (stable across filters).
-                          <tr key={`${r.gstin || 'x'}-${r.invoice || i}`}>
-                            <td><span className="status-pill" style={{ '--pill-color': badge.color }}>{badge.label}</span></td>
-                            <td>
+                          <TableRow key={`${r.gstin || 'x'}-${r.invoice || i}`}>
+                            <TableCell><Badge variant="outline" style={{ color: badge.color, borderColor: badge.color }}>{badge.label}</Badge></TableCell>
+                            <TableCell>
                               <div style={{ fontWeight: 500 }}>{r.supplier || '—'}</div>
                               <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{r.ctin}</div>
-                            </td>
-                            <td style={{ fontFamily: 'monospace', fontSize: '0.78rem' }}>{r.invoiceNumber}</td>
-                            <td style={{ fontSize: '0.78rem' }}>{r.date || '—'}</td>
-                            <td style={{ textAlign: 'right' }}>{r.twoBVal > 0 ? formatCurrency(r.twoBVal) : '—'}</td>
-                            <td style={{ textAlign: 'right' }}>{r.bookVal > 0 ? formatCurrency(r.bookVal) : '—'}</td>
-                            <td style={{ textAlign: 'right', color: Math.abs(diff) > 1 ? '#dc2626' : 'var(--text-muted)', fontWeight: Math.abs(diff) > 1 ? 600 : 400 }}>
+                            </TableCell>
+                            <TableCell style={{ fontFamily: 'monospace', fontSize: '0.78rem' }}>{r.invoiceNumber}</TableCell>
+                            <TableCell style={{ fontSize: '0.78rem' }}>{r.date || '—'}</TableCell>
+                            <TableCell style={{ textAlign: 'right' }}>{r.twoBVal > 0 ? formatCurrency(r.twoBVal) : '—'}</TableCell>
+                            <TableCell style={{ textAlign: 'right' }}>{r.bookVal > 0 ? formatCurrency(r.bookVal) : '—'}</TableCell>
+                            <TableCell style={{ textAlign: 'right', color: Math.abs(diff) > 1 ? '#dc2626' : 'var(--text-muted)', fontWeight: Math.abs(diff) > 1 ? 600 : 400 }}>
                               {diff !== 0 ? (diff > 0 ? '+' : '') + formatCurrency(diff) : '—'}
-                            </td>
-                            <td style={{ fontSize: '0.78rem', color: r.itcAvailable ? '#059669' : '#94a3b8' }}>{r.itcAvailable ? '✓' : '✗'}</td>
-                          </tr>
+                            </TableCell>
+                            <TableCell style={{ fontSize: '0.78rem', color: r.itcAvailable ? '#059669' : '#94a3b8' }}>{r.itcAvailable ? '✓' : '✗'}</TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
+                    </TableBody>
+                  </Table>
+                </Card>
               </>
             )}
           </>
@@ -1742,17 +1797,17 @@ export default function GSTReturns() {
 
         return (
           <>
-            <div className="glass-panel" style={{ padding: '0.85rem 1rem', marginBottom: '0.75rem', borderLeft: '3px solid var(--primary)' }}>
+            <Card className="mb-3 py-0" style={{ padding: '0.85rem 1rem', borderLeft: '3px solid var(--primary)' }}>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
                 <strong>What this is:</strong> Aggregates TDS (tax deducted by your clients on payments to you — Section 194C/194J/194Q etc.)
                 and TCS (tax collected by you from clients — Section 206C(1H)/52 etc.) across the selected period.
                 Use the CSV exports as input for <strong>Form 26Q</strong> (TDS) and <strong>Form 27EQ</strong> (TCS) quarterly returns,
                 or hand the file to your CA. Filed at <a href="https://www.tin-nsdl.com" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>tin-nsdl.com</a>.
               </p>
-            </div>
+            </Card>
 
             {/* TDS section */}
-            <div className="glass-panel" style={{ padding: '0.85rem 1rem', marginBottom: '0.75rem' }}>
+            <Card className="mb-3 py-0" style={{ padding: '0.85rem 1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700 }}>TDS Receivable (deducted by clients)</h3>
@@ -1760,52 +1815,52 @@ export default function GSTReturns() {
                     Total TDS your clients should have deducted. You can claim this as credit against your own income tax.
                   </p>
                 </div>
-                <button className="btn btn-secondary" onClick={exportTDSCSV} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }} disabled={tdsRows.length === 0}>
-                  <Download size={13} /> Export TDS CSV
-                </button>
+                <Button variant="outline" size="sm" onClick={exportTDSCSV} disabled={tdsRows.length === 0}>
+                  <Download className="size-4" /> Export TDS CSV
+                </Button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                <div className="glass-panel" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
+                <Card className="py-0" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
                   <p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Invoices with TDS</p>
                   <strong style={{ fontSize: '1rem' }}>{tdsRows.length}</strong>
-                </div>
-                <div className="glass-panel" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
+                </Card>
+                <Card className="py-0" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
                   <p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Taxable value</p>
                   <strong style={{ fontSize: '1rem' }}>{formatCurrency(tdsTotal.taxable)}</strong>
-                </div>
-                <div className="glass-panel" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
+                </Card>
+                <Card className="py-0" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
                   <p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Total TDS receivable</p>
                   <strong style={{ fontSize: '1rem', color: '#0f766e' }}>{formatCurrency(tdsTotal.tds)}</strong>
-                </div>
+                </Card>
               </div>
               {Object.values(tdsBySection).length > 0 ? (
                 <div style={{ overflowX: 'auto' }}>
-                  <table className="data-table" style={{ width: '100%', fontSize: '0.78rem' }}>
-                    <thead>
-                      <tr><th>Quarter</th><th>Section</th><th>Invoices</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>TDS</th></tr>
-                    </thead>
-                    <tbody>
+                  <Table style={{ width: '100%', fontSize: '0.78rem' }}>
+                    <TableHeader>
+                      <TableRow><TableHead>Quarter</TableHead><TableHead>Section</TableHead><TableHead>Invoices</TableHead><TableHead className="text-right">Taxable</TableHead><TableHead className="text-right">TDS</TableHead></TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {Object.values(tdsBySection).sort((a, b) => a.quarter.localeCompare(b.quarter) || a.section.localeCompare(b.section)).map((r, i) => (
-                        <tr key={`tds-${i}`}>
-                          <td>{r.quarter}</td>
-                          <td style={{ fontFamily: 'monospace' }}>{r.section}</td>
-                          <td>{r.count}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(r.taxable)}</td>
-                          <td style={{ textAlign: 'right', color: '#0f766e', fontWeight: 600 }}>{formatCurrency(r.tds)}</td>
-                        </tr>
+                        <TableRow key={`tds-${i}`}>
+                          <TableCell>{r.quarter}</TableCell>
+                          <TableCell style={{ fontFamily: 'monospace' }}>{r.section}</TableCell>
+                          <TableCell>{r.count}</TableCell>
+                          <TableCell style={{ textAlign: 'right' }}>{formatCurrency(r.taxable)}</TableCell>
+                          <TableCell style={{ textAlign: 'right', color: '#0f766e', fontWeight: 600 }}>{formatCurrency(r.tds)}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               ) : (
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0, textAlign: 'center', padding: '0.75rem' }}>
                   No invoices with TDS in this period. Enable TDS on an invoice via <em>Customize → TDS</em>.
                 </p>
               )}
-            </div>
+            </Card>
 
             {/* TCS section */}
-            <div className="glass-panel" style={{ padding: '0.85rem 1rem' }}>
+            <Card className="py-0" style={{ padding: '0.85rem 1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700 }}>TCS Collected (from clients)</h3>
@@ -1813,49 +1868,49 @@ export default function GSTReturns() {
                     TCS you collected from buyers. Must be deposited to the Income Tax Department and reported in Form 27EQ quarterly.
                   </p>
                 </div>
-                <button className="btn btn-secondary" onClick={exportTCSCSV} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }} disabled={tcsRows.length === 0}>
-                  <Download size={13} /> Export TCS CSV
-                </button>
+                <Button variant="outline" size="sm" onClick={exportTCSCSV} disabled={tcsRows.length === 0}>
+                  <Download className="size-4" /> Export TCS CSV
+                </Button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                <div className="glass-panel" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
+                <Card className="py-0" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
                   <p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Invoices with TCS</p>
                   <strong style={{ fontSize: '1rem' }}>{tcsRows.length}</strong>
-                </div>
-                <div className="glass-panel" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
+                </Card>
+                <Card className="py-0" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
                   <p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Taxable value</p>
                   <strong style={{ fontSize: '1rem' }}>{formatCurrency(tcsTotal.taxable)}</strong>
-                </div>
-                <div className="glass-panel" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
+                </Card>
+                <Card className="py-0" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-secondary)' }}>
                   <p className="stat-label" style={{ margin: 0, fontSize: '0.7rem' }}>Total TCS collected</p>
                   <strong style={{ fontSize: '1rem', color: '#d97706' }}>{formatCurrency(tcsTotal.tcs)}</strong>
-                </div>
+                </Card>
               </div>
               {Object.values(tcsBySection).length > 0 ? (
                 <div style={{ overflowX: 'auto' }}>
-                  <table className="data-table" style={{ width: '100%', fontSize: '0.78rem' }}>
-                    <thead>
-                      <tr><th>Quarter</th><th>Section</th><th>Invoices</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>TCS</th></tr>
-                    </thead>
-                    <tbody>
+                  <Table style={{ width: '100%', fontSize: '0.78rem' }}>
+                    <TableHeader>
+                      <TableRow><TableHead>Quarter</TableHead><TableHead>Section</TableHead><TableHead>Invoices</TableHead><TableHead className="text-right">Taxable</TableHead><TableHead className="text-right">TCS</TableHead></TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {Object.values(tcsBySection).sort((a, b) => a.quarter.localeCompare(b.quarter) || a.section.localeCompare(b.section)).map((r, i) => (
-                        <tr key={`tcs-${i}`}>
-                          <td>{r.quarter}</td>
-                          <td style={{ fontFamily: 'monospace' }}>{r.section}</td>
-                          <td>{r.count}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(r.taxable)}</td>
-                          <td style={{ textAlign: 'right', color: '#d97706', fontWeight: 600 }}>{formatCurrency(r.tcs)}</td>
-                        </tr>
+                        <TableRow key={`tcs-${i}`}>
+                          <TableCell>{r.quarter}</TableCell>
+                          <TableCell style={{ fontFamily: 'monospace' }}>{r.section}</TableCell>
+                          <TableCell>{r.count}</TableCell>
+                          <TableCell style={{ textAlign: 'right' }}>{formatCurrency(r.taxable)}</TableCell>
+                          <TableCell style={{ textAlign: 'right', color: '#d97706', fontWeight: 600 }}>{formatCurrency(r.tcs)}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               ) : (
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0, textAlign: 'center', padding: '0.75rem' }}>
                   No invoices with TCS in this period. Enable TCS on an invoice via <em>Customize → TCS</em>.
                 </p>
               )}
-            </div>
+            </Card>
           </>
         );
       })()}
@@ -1864,12 +1919,12 @@ export default function GSTReturns() {
       {activeTab === 'guide' && (
         <>
           {/* Quick Start */}
-          <div className="glass-panel" style={{ padding: '0.75rem 1rem', marginBottom: '0.75rem', borderLeft: '3px solid var(--primary)' }}>
+          <Card className="mb-3 py-0" style={{ padding: '0.75rem 1rem', borderLeft: '3px solid var(--primary)' }}>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
               <strong>Steps:</strong> Review GSTR-1 & 3B tabs → Export JSON → Upload to gst.gov.in → File GSTR-1 first, then GSTR-3B.
               <span style={{ color: 'var(--text-muted)' }}> | Due: R1 by 11th, 3B by 20th of next month | Late fee: ₹50/day</span>
             </p>
-          </div>
+          </Card>
 
           {/* Tab selector within guide */}
                 <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
@@ -1878,10 +1933,10 @@ export default function GSTReturns() {
                     { id: 'nil', label: 'NIL Return (No Sales)' },
                     { id: 'errors', label: 'Common Errors & Fixes' },
                   ].map(tab => (
-                    <button key={tab.id} className={`btn ${guideTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
-                      onClick={() => setGuideTab(tab.id)} style={{ fontSize: '0.82rem' }}>
+                    <Button key={tab.id} variant={guideTab === tab.id ? 'default' : 'outline'}
+                      onClick={() => setGuideTab(tab.id)}>
                       {tab.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
 
@@ -1889,7 +1944,7 @@ export default function GSTReturns() {
                   <>
                     <StepList steps={GSTR1_STEPS} title="GSTR-1 — Sales Return (File This First)" />
 
-                    <div className="glass-panel p-4 mb-4" style={{ background: '#f0fdf4' }}>
+                    <Card className="p-4 mb-4" style={{ background: '#f0fdf4' }}>
                       <h4 style={{ color: '#059669', marginBottom: '0.5rem', fontSize: '0.9rem' }}>GSTR-1 Pro Tips</h4>
                       <ul style={{ fontSize: '0.82rem', color: '#047857', lineHeight: 1.8, paddingLeft: '1.25rem' }}>
                         <li><strong>Fastest method:</strong> Export GSTR-1 JSON from the GSTR-1 tab above → Go to GST portal → GSTR-1 → Prepare Offline → Download Offline Tool → Import JSON → Upload. Saves 90% of time.</li>
@@ -1898,11 +1953,11 @@ export default function GSTReturns() {
                         <li>Export invoices (zero-rated): Report in Table 6A with shipping bill details.</li>
                         <li>Advances received: Report in Table 11A (tax on advance received) — adjust when invoice is issued (Table 11B).</li>
                       </ul>
-                    </div>
+                    </Card>
 
                     <StepList steps={GSTR3B_STEPS} title="GSTR-3B — Summary Return + Tax Payment (File After GSTR-1)" />
 
-                    <div className="glass-panel p-4 mb-4" style={{ background: '#eff6ff' }}>
+                    <Card className="p-4 mb-4" style={{ background: '#eff6ff' }}>
                       <h4 style={{ color: 'var(--primary)', marginBottom: '0.5rem', fontSize: '0.9rem' }}>GSTR-3B Pro Tips</h4>
                       <ul style={{ fontSize: '0.82rem', color: '#1e40af', lineHeight: 1.8, paddingLeft: '1.25rem' }}>
                         <li><strong>From July 2025:</strong> Table 3 auto-populates from GSTR-1 — just VERIFY, don't re-enter values.</li>
@@ -1912,13 +1967,13 @@ export default function GSTReturns() {
                         <li><strong>Interest calculation:</strong> If you file late, interest is 18% p.a. calculated on tax payable (not total liability). Interest starts from day after due date.</li>
                         <li><strong>Reverse charge:</strong> If you paid RCM (restaurant/legal/GTA services), report in 3.1(d) AND claim ITC in Table 4(A)(3).</li>
                       </ul>
-                    </div>
+                    </Card>
                   </>
                 )}
 
                 {guideTab === 'nil' && (
                   <>
-                    <div className="glass-panel p-4 mb-4" style={{ borderLeft: '4px solid #f59e0b', background: '#fffbeb' }}>
+                    <Card className="p-4 mb-4" style={{ borderLeft: '4px solid #f59e0b', background: '#fffbeb' }}>
                       <h4 style={{ color: '#92400e', marginBottom: '0.5rem', fontSize: '0.9rem' }}>When to File NIL Return</h4>
                       <ul style={{ fontSize: '0.85rem', color: '#a16207', lineHeight: 1.8, paddingLeft: '1.25rem' }}>
                         <li>You had <strong>ZERO outward supplies</strong> (no sales/services) during the period</li>
@@ -1930,12 +1985,12 @@ export default function GSTReturns() {
                       <p style={{ fontSize: '0.85rem', color: '#92400e', marginTop: '0.5rem', fontWeight: 600 }}>
                         MANDATORY: You must file NIL returns every month/quarter even with zero activity. Non-filing for 6 continuous months can result in suo-motu GSTIN cancellation under Section 29(2)(c).
                       </p>
-                    </div>
+                    </Card>
 
                     <StepList steps={NIL_GSTR1_STEPS} title="NIL GSTR-1 — File First (Even with Zero Sales)" />
                     <StepList steps={NIL_GSTR3B_STEPS} title="NIL GSTR-3B — File After NIL GSTR-1" />
 
-                    <div className="glass-panel p-4" style={{ background: '#f0fdf4' }}>
+                    <Card className="p-4" style={{ background: '#f0fdf4' }}>
                       <h4 style={{ color: '#059669', marginBottom: '0.5rem', fontSize: '0.9rem' }}>NIL Return Quick Summary</h4>
                       <ul style={{ fontSize: '0.82rem', color: '#047857', lineHeight: 1.8, paddingLeft: '1.25rem' }}>
                         <li>NIL GSTR-1 and NIL GSTR-3B are <strong>separate returns</strong> — file both</li>
@@ -1945,14 +2000,14 @@ export default function GSTReturns() {
                         <li>QRMP users filing quarterly: NIL return covers the entire quarter</li>
                         <li>Even if you had no sales but had purchases with GST → file REGULAR return (not NIL) to claim ITC</li>
                       </ul>
-                    </div>
+                    </Card>
                   </>
                 )}
 
                 {guideTab === 'errors' && (
                   <>
-                    <div className="glass-panel mb-4">
-                      <div className="table-header"><h3>Common GST Portal Errors & How to Fix Them</h3></div>
+                    <Card className="mb-4 gap-0 py-0 overflow-hidden">
+                      <CardHeader className="border-b py-3"><CardTitle className="text-base">Common GST Portal Errors & How to Fix Them</CardTitle></CardHeader>
                       <div style={{ padding: '1rem 1.25rem' }}>
                         {[
                           { error: '"Invalid GSTIN" when adding B2B invoice', fix: 'Verify the client GSTIN on the portal: Services → User Services → Search Taxpayer. The GSTIN must be active. Cancelled/surrendered GSTINs are rejected. Also check for typos — GSTIN is 15 characters: 2 digits (state) + 10 chars (PAN) + 1 entity code + 1 check digit.' },
@@ -1973,9 +2028,9 @@ export default function GSTReturns() {
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </Card>
 
-                    <div className="glass-panel p-4" style={{ background: '#f8fafc' }}>
+                    <Card className="p-4" style={{ background: '#f8fafc' }}>
                       <h4 style={{ marginBottom: '0.5rem', fontSize: '0.9rem' }}>Key GST Rules to Remember</h4>
                       <ul style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.8, paddingLeft: '1.25rem' }}>
                         <li><strong>Section 16(4):</strong> ITC for any invoice must be claimed by the due date of September return of the following FY, or the date of filing annual return — whichever is earlier.</li>
@@ -1988,7 +2043,7 @@ export default function GSTReturns() {
                         <li><strong>Section 29(2)(c):</strong> GSTIN cancellation if returns not filed for 6+ continuous months (quarterly filers: 2 consecutive quarters).</li>
                         <li><strong>E-way Bill:</strong> Cannot generate e-way bills if GSTR-3B not filed for 2+ consecutive months.</li>
                       </ul>
-                    </div>
+                    </Card>
                   </>
                 )}
         </>

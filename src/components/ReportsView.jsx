@@ -3,6 +3,13 @@ import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, P
 import { getAllBills, getAllExpenses } from '../store';
 import { formatCurrency, getFYOptions } from '../utils';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -154,78 +161,91 @@ export default function ReportsView() {
 
   return (
     <div className="dashboard-container">
-      <div className="page-header">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="page-title">Reports</h1>
-          <p className="page-subtitle">Financial reports and receivables analysis</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Reports</h1>
+          <p className="text-sm text-muted-foreground">Financial reports and receivables analysis</p>
         </div>
       </div>
 
       {/* Tab Selector — v1.9.5 adds Client + Product tabs */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-        <button className={`btn ${activeTab === 'pl' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('pl')}>
-          <BarChart3 size={16} /> Profit & Loss
-        </button>
-        <button className={`btn ${activeTab === 'aging' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('aging')}>
-          <Clock size={16} /> Outstanding & Aging
-        </button>
-        <button className={`btn ${activeTab === 'clients' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('clients')}>
-          <Users size={16} /> Client Analytics
-        </button>
-        <button className={`btn ${activeTab === 'products' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('products')}>
-          <Package size={16} /> Product Performance
-        </button>
+        <Button variant={activeTab === 'pl' ? 'default' : 'outline'} onClick={() => setActiveTab('pl')}>
+          <BarChart3 className="size-4" /> Profit & Loss
+        </Button>
+        <Button variant={activeTab === 'aging' ? 'default' : 'outline'} onClick={() => setActiveTab('aging')}>
+          <Clock className="size-4" /> Outstanding & Aging
+        </Button>
+        <Button variant={activeTab === 'clients' ? 'default' : 'outline'} onClick={() => setActiveTab('clients')}>
+          <Users className="size-4" /> Client Analytics
+        </Button>
+        <Button variant={activeTab === 'products' ? 'default' : 'outline'} onClick={() => setActiveTab('products')}>
+          <Package className="size-4" /> Product Performance
+        </Button>
       </div>
 
       {activeTab === 'pl' && (
         <>
           {/* Period + Currency Selector */}
-          <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-              <div className="form-group" style={{ margin: 0 }}>
-                <label className="form-label">Filter By</label>
-                <select className="form-input" value={filterMode} onChange={e => setFilterMode(e.target.value)}>
-                  <option value="fy">Fiscal Year</option>
-                  <option value="month">Month / Year</option>
-                </select>
+          <Card className="mb-6">
+            <CardContent className="py-4">
+              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                <div style={{ width: '180px' }}>
+                  <Label className="mb-1.5 block">Filter By</Label>
+                  <Select value={filterMode} onValueChange={setFilterMode}>
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="fy">Fiscal Year</SelectItem>
+                      <SelectItem value="month">Month / Year</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {filterMode === 'fy' ? (
+                  <div style={{ width: '180px' }}>
+                    <Label className="mb-1.5 block">Fiscal Year</Label>
+                    <Select value={fyFilter} onValueChange={setFyFilter}>
+                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {fyOptions.map(fy => <SelectItem key={fy.value} value={fy.value}>{fy.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ width: '180px' }}>
+                      <Label className="mb-1.5 block">Month</Label>
+                      <Select value={monthFilter} onValueChange={setMonthFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {MONTHS.map((m, i) => <SelectItem key={i} value={String(i)}>{m}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div style={{ width: '180px' }}>
+                      <Label className="mb-1.5 block">Year</Label>
+                      <Select value={yearFilter} onValueChange={setYearFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {yearOptions.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
+                )}
+                {allCurrencies.length > 1 && (
+                  <div style={{ width: '180px' }}>
+                    <Label className="mb-1.5 block">Currency</Label>
+                    <Select value={currencyFilter} onValueChange={setCurrencyFilter}>
+                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {allCurrencies.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               </div>
-              {filterMode === 'fy' ? (
-                <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Fiscal Year</label>
-                  <select className="form-input" value={fyFilter} onChange={e => setFyFilter(e.target.value)}>
-                    {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
-                  </select>
-                </div>
-              ) : (
-                <>
-                  <div className="form-group" style={{ margin: 0 }}>
-                    <label className="form-label">Month</label>
-                    <select className="form-input" value={monthFilter} onChange={e => setMonthFilter(e.target.value)}>
-                      {MONTHS.map((m, i) => <option key={i} value={i}>{m}</option>)}
-                    </select>
-                  </div>
-                  <div className="form-group" style={{ margin: 0 }}>
-                    <label className="form-label">Year</label>
-                    <select className="form-input" value={yearFilter} onChange={e => setYearFilter(e.target.value)}>
-                      {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
-                    </select>
-                  </div>
-                </>
-              )}
-              {allCurrencies.length > 1 && (
-                <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">Currency</label>
-                  <select className="form-input" value={currencyFilter} onChange={e => setCurrencyFilter(e.target.value)}>
-                    {allCurrencies.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-              )}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* P&L Summary Cards */}
           <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: '1.5rem' }}>
@@ -253,16 +273,18 @@ export default function ReportsView() {
           </div>
 
           {/* P&L Statement */}
-          <div className="glass-panel" style={{ marginBottom: '1.5rem' }}>
-            <div className="table-header">
-              <h3>Profit & Loss Statement</h3>
-              {allCurrencies.length > 1 && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 400 }}>
-                  Showing {currencyFilter} invoices only
-                </span>
-              )}
-            </div>
-            <div style={{ padding: '1.5rem' }}>
+          <Card className="mb-6">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center justify-between text-base">
+                Profit & Loss Statement
+                {allCurrencies.length > 1 && (
+                  <span className="text-xs font-normal text-muted-foreground">
+                    Showing {currencyFilter} invoices only
+                  </span>
+                )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
               <table style={{ width: '100%', maxWidth: '500px', margin: '0 auto', borderCollapse: 'collapse' }}>
                 <tbody>
                   <tr style={{ borderBottom: '1px solid var(--border)' }}>
@@ -299,22 +321,26 @@ export default function ReportsView() {
                   </tr>
                 </tbody>
               </table>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Monthly Breakdown */}
           {monthlyKeys.length > 0 && (
-            <div className="glass-panel">
-              <div className="table-header"><h3>Monthly Breakdown</h3></div>
-              <div className="table-scroll">
-                <table className="data-table" style={{ minWidth: '600px' }}>
-                  <thead><tr>
-                    <th>Month</th>
-                    <th style={{ textAlign: 'right' }}>Revenue</th>
-                    <th style={{ textAlign: 'right' }}>Expenses</th>
-                    <th style={{ textAlign: 'right' }}>Profit/Loss</th>
-                  </tr></thead>
-                  <tbody>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Monthly Breakdown</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table style={{ minWidth: '600px' }}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Month</TableHead>
+                      <TableHead className="text-right">Revenue</TableHead>
+                      <TableHead className="text-right">Expenses</TableHead>
+                      <TableHead className="text-right">Profit/Loss</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {monthlyKeys.map(key => {
                       const m = monthlyPL[key];
                       const rev = m.revenue - m.tax;
@@ -322,20 +348,20 @@ export default function ReportsView() {
                       const pl = rev - exp;
                       const [y, mo] = key.split('-');
                       return (
-                        <tr key={key}>
-                          <td className="font-medium">{MONTHS[parseInt(mo) - 1]} {y}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(rev, currencyFilter)}</td>
-                          <td style={{ textAlign: 'right' }}>{formatCurrency(exp, currencyFilter)}</td>
-                          <td style={{ textAlign: 'right', fontWeight: 700, color: pl >= 0 ? '#059669' : '#dc2626' }}>
+                        <TableRow key={key}>
+                          <TableCell className="font-medium">{MONTHS[parseInt(mo) - 1]} {y}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(rev, currencyFilter)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(exp, currencyFilter)}</TableCell>
+                          <TableCell className="text-right" style={{ fontWeight: 700, color: pl >= 0 ? '#059669' : '#dc2626' }}>
                             {formatCurrency(Math.abs(pl), currencyFilter)}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           )}
         </>
       )}
@@ -379,64 +405,71 @@ export default function ReportsView() {
           )}
 
           {/* Search */}
-          <div className="glass-panel p-4 mb-6" style={{ marginTop: '1rem', marginBottom: '1rem' }}>
-            <div className="search-box" style={{ maxWidth: '350px' }}>
-              <Search size={16} className="search-icon" />
-              <input type="text" placeholder="Filter by client name..." value={agingSearch}
-                onChange={e => setAgingSearch(e.target.value)} className="search-input" />
-              {agingSearch && <button className="icon-btn" onClick={() => setAgingSearch('')}><X size={14} /></button>}
-            </div>
-          </div>
+          <Card style={{ marginTop: '1rem', marginBottom: '1rem' }}>
+            <CardContent className="py-4">
+              <div className="relative max-w-sm">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input className="pl-9" type="text" placeholder="Filter by client name..." value={agingSearch}
+                  onChange={e => setAgingSearch(e.target.value)} />
+                {agingSearch && (
+                  <button className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setAgingSearch('')}>
+                    <X className="size-4" />
+                  </button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Aging Table */}
-          <div className="glass-panel">
-            <div className="table-header"><h3>Outstanding Receivables</h3></div>
-            {agingSorted.length === 0 ? (
-              <div className="empty-state">
-                <Wallet size={48} />
-                <p>No outstanding receivables found.</p>
-              </div>
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table" style={{ minWidth: '850px' }}>
-                  <thead>
-                    <tr>
-                      <th>Client</th>
-                      <th>Invoice No</th>
-                      <th>Date</th>
-                      <th>Due Date</th>
-                      <th style={{ textAlign: 'right' }}>Amount</th>
-                      <th style={{ textAlign: 'right' }}>Paid</th>
-                      <th style={{ textAlign: 'right' }}>Outstanding</th>
-                      <th style={{ textAlign: 'right' }}>Days Overdue</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Outstanding Receivables</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {agingSorted.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+                  <Wallet className="size-12" />
+                  <p>No outstanding receivables found.</p>
+                </div>
+              ) : (
+                <Table style={{ minWidth: '850px' }}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Client</TableHead>
+                      <TableHead>Invoice No</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Due Date</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="text-right">Paid</TableHead>
+                      <TableHead className="text-right">Outstanding</TableHead>
+                      <TableHead className="text-right">Days Overdue</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {agingSorted.map((r, i) => (
-                      <tr key={i} className={r.daysOverdue > 90 ? 'row-overdue' : r.daysOverdue > 30 ? 'row-warning' : ''}>
-                        <td className="font-medium">{r.clientName}</td>
-                        <td><span className="invoice-badge">{r.invoiceNumber}</span></td>
-                        <td className="text-muted">{r.invoiceDate ? new Date(r.invoiceDate).toLocaleDateString('en-IN') : '-'}</td>
-                        <td className="text-muted">{r.dueDate ? new Date(r.dueDate).toLocaleDateString('en-IN') : '-'}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.totalAmount, r.currency)}</td>
-                        <td style={{ textAlign: 'right' }} className="text-muted">{r.paidAmount > 0 ? formatCurrency(r.paidAmount, r.currency) : '-'}</td>
-                        <td style={{ textAlign: 'right', fontWeight: 700, color: '#dc2626' }}>{formatCurrency(r.outstanding, r.currency)}</td>
-                        <td style={{ textAlign: 'right' }}>
-                          <span style={{
-                            padding: '0.15rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 600,
+                      <TableRow key={i} className={r.daysOverdue > 90 ? 'row-overdue' : r.daysOverdue > 30 ? 'row-warning' : ''}>
+                        <TableCell className="font-medium">{r.clientName}</TableCell>
+                        <TableCell><Badge variant="secondary">{r.invoiceNumber}</Badge></TableCell>
+                        <TableCell className="text-muted-foreground">{r.invoiceDate ? new Date(r.invoiceDate).toLocaleDateString('en-IN') : '-'}</TableCell>
+                        <TableCell className="text-muted-foreground">{r.dueDate ? new Date(r.dueDate).toLocaleDateString('en-IN') : '-'}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(r.totalAmount, r.currency)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{r.paidAmount > 0 ? formatCurrency(r.paidAmount, r.currency) : '-'}</TableCell>
+                        <TableCell className="text-right" style={{ fontWeight: 700, color: '#dc2626' }}>{formatCurrency(r.outstanding, r.currency)}</TableCell>
+                        <TableCell className="text-right">
+                          <Badge variant="secondary" className="border-transparent" style={{
                             background: r.daysOverdue > 90 ? 'rgba(220,38,38,0.15)' : r.daysOverdue > 60 ? 'rgba(139,92,246,0.15)' : r.daysOverdue > 30 ? 'rgba(217,119,6,0.15)' : 'rgba(5,150,105,0.15)',
                             color: r.daysOverdue > 90 ? '#dc2626' : r.daysOverdue > 60 ? '#8b5cf6' : r.daysOverdue > 30 ? '#d97706' : '#059669',
                           }}>
                             {r.daysOverdue === 0 ? 'Current' : `${r.daysOverdue}d`}
-                          </span>
-                        </td>
-                      </tr>
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
 
@@ -463,71 +496,95 @@ export default function ReportsView() {
         const worstPayers = clientArr.filter(c => c.outstanding > 0).sort((a, b) => b.outstanding - a.outstanding).slice(0, 10);
         return (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1rem' }}>
-            <div className="glass-panel" style={{ padding: '1.25rem' }}>
-              <h3 style={{ marginTop: 0, fontSize: '1rem' }}>🏆 Top clients by revenue</h3>
-              {topByRevenue.length === 0 ? <p className="text-muted">No client data for this period.</p> : (
-                <table className="data-table" style={{ marginBottom: 0 }}>
-                  <thead><tr><th>Client</th><th style={{ textAlign: 'right' }}>Revenue</th><th style={{ textAlign: 'right' }}>Invoices</th></tr></thead>
-                  <tbody>
-                    {topByRevenue.map((c, i) => (
-                      <tr key={i}>
-                        <td className="font-medium">{c.name}</td>
-                        <td style={{ textAlign: 'right', color: '#059669', fontWeight: 600 }}>{formatCurrency(c.revenue, currencyFilter)}</td>
-                        <td style={{ textAlign: 'right' }}>{c.count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">🏆 Top clients by revenue</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {topByRevenue.length === 0 ? <p className="text-muted-foreground">No client data for this period.</p> : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Client</TableHead>
+                        <TableHead className="text-right">Revenue</TableHead>
+                        <TableHead className="text-right">Invoices</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {topByRevenue.map((c, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="font-medium">{c.name}</TableCell>
+                          <TableCell className="text-right" style={{ color: '#059669', fontWeight: 600 }}>{formatCurrency(c.revenue, currencyFilter)}</TableCell>
+                          <TableCell className="text-right">{c.count}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
 
-            <div className="glass-panel" style={{ padding: '1.25rem' }}>
-              <h3 style={{ marginTop: 0, fontSize: '1rem' }}>⚠️ Highest outstanding (worst payers)</h3>
-              {worstPayers.length === 0 ? <p className="text-muted">Everyone is up to date. 🎉</p> : (
-                <table className="data-table" style={{ marginBottom: 0 }}>
-                  <thead><tr><th>Client</th><th style={{ textAlign: 'right' }}>Outstanding</th><th style={{ textAlign: 'right' }}>% Unpaid</th></tr></thead>
-                  <tbody>
-                    {worstPayers.map((c, i) => (
-                      <tr key={i}>
-                        <td className="font-medium">{c.name}</td>
-                        <td style={{ textAlign: 'right', color: '#dc2626', fontWeight: 700 }}>{formatCurrency(c.outstanding, currencyFilter)}</td>
-                        <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>{Math.round((c.outstanding / c.revenue) * 100)}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">⚠️ Highest outstanding (worst payers)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {worstPayers.length === 0 ? <p className="text-muted-foreground">Everyone is up to date. 🎉</p> : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Client</TableHead>
+                        <TableHead className="text-right">Outstanding</TableHead>
+                        <TableHead className="text-right">% Unpaid</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {worstPayers.map((c, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="font-medium">{c.name}</TableCell>
+                          <TableCell className="text-right" style={{ color: '#dc2626', fontWeight: 700 }}>{formatCurrency(c.outstanding, currencyFilter)}</TableCell>
+                          <TableCell className="text-right text-muted-foreground">{Math.round((c.outstanding / c.revenue) * 100)}%</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
 
-            <div className="glass-panel" style={{ padding: '1.25rem', gridColumn: '1 / -1' }}>
-              <h3 style={{ marginTop: 0, fontSize: '1rem' }}>📊 All clients breakdown ({clientArr.length})</h3>
-              <div style={{ overflowX: 'auto' }}>
-                <table className="data-table" style={{ marginBottom: 0 }}>
-                  <thead><tr>
-                    <th>Client</th>
-                    <th style={{ textAlign: 'right' }}>Invoices</th>
-                    <th style={{ textAlign: 'right' }}>Revenue</th>
-                    <th style={{ textAlign: 'right' }}>Paid</th>
-                    <th style={{ textAlign: 'right' }}>Outstanding</th>
-                    <th>Last Invoice</th>
-                  </tr></thead>
-                  <tbody>
+            <Card style={{ gridColumn: '1 / -1' }}>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">📊 All clients breakdown ({clientArr.length})</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Client</TableHead>
+                      <TableHead className="text-right">Invoices</TableHead>
+                      <TableHead className="text-right">Revenue</TableHead>
+                      <TableHead className="text-right">Paid</TableHead>
+                      <TableHead className="text-right">Outstanding</TableHead>
+                      <TableHead>Last Invoice</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {clientArr.sort((a, b) => b.revenue - a.revenue).map((c, i) => (
-                      <tr key={i}>
-                        <td className="font-medium">{c.name}</td>
-                        <td style={{ textAlign: 'right' }}>{c.count}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(c.revenue, currencyFilter)}</td>
-                        <td style={{ textAlign: 'right', color: '#059669' }}>{formatCurrency(c.paid, currencyFilter)}</td>
-                        <td style={{ textAlign: 'right', color: c.outstanding > 0 ? '#dc2626' : 'var(--text-muted)', fontWeight: c.outstanding > 0 ? 600 : 400 }}>
+                      <TableRow key={i}>
+                        <TableCell className="font-medium">{c.name}</TableCell>
+                        <TableCell className="text-right">{c.count}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(c.revenue, currencyFilter)}</TableCell>
+                        <TableCell className="text-right" style={{ color: '#059669' }}>{formatCurrency(c.paid, currencyFilter)}</TableCell>
+                        <TableCell className="text-right" style={{ color: c.outstanding > 0 ? '#dc2626' : 'var(--text-muted)', fontWeight: c.outstanding > 0 ? 600 : 400 }}>
                           {c.outstanding > 0 ? formatCurrency(c.outstanding, currencyFilter) : '—'}
-                        </td>
-                        <td className="text-muted">{c.lastInvoiceDate ? new Date(c.lastInvoiceDate).toLocaleDateString('en-IN') : '—'}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{c.lastInvoiceDate ? new Date(c.lastInvoiceDate).toLocaleDateString('en-IN') : '—'}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           </div>
         );
       })()}
@@ -558,70 +615,95 @@ export default function ReportsView() {
         const mostSoldByUnits = [...productArr].sort((a, b) => b.qty - a.qty).slice(0, 10);
         return (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1rem' }}>
-            <div className="glass-panel" style={{ padding: '1.25rem' }}>
-              <h3 style={{ marginTop: 0, fontSize: '1rem' }}>💰 Top revenue producers</h3>
-              {bestSellers.length === 0 ? <p className="text-muted">No product data for this period.</p> : (
-                <table className="data-table" style={{ marginBottom: 0 }}>
-                  <thead><tr><th>Product</th><th style={{ textAlign: 'right' }}>Revenue</th><th style={{ textAlign: 'right' }}>Qty sold</th></tr></thead>
-                  <tbody>
-                    {bestSellers.map((p, i) => (
-                      <tr key={i}>
-                        <td className="font-medium" title={p.hsn ? `HSN ${p.hsn}` : ''}>{p.name}</td>
-                        <td style={{ textAlign: 'right', color: '#059669', fontWeight: 600 }}>{formatCurrency(p.revenue, currencyFilter)}</td>
-                        <td style={{ textAlign: 'right' }}>{p.qty}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">💰 Top revenue producers</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {bestSellers.length === 0 ? <p className="text-muted-foreground">No product data for this period.</p> : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Product</TableHead>
+                        <TableHead className="text-right">Revenue</TableHead>
+                        <TableHead className="text-right">Qty sold</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {bestSellers.map((p, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="font-medium" title={p.hsn ? `HSN ${p.hsn}` : ''}>{p.name}</TableCell>
+                          <TableCell className="text-right" style={{ color: '#059669', fontWeight: 600 }}>{formatCurrency(p.revenue, currencyFilter)}</TableCell>
+                          <TableCell className="text-right">{p.qty}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
 
-            <div className="glass-panel" style={{ padding: '1.25rem' }}>
-              <h3 style={{ marginTop: 0, fontSize: '1rem' }}>📦 Most units sold</h3>
-              {mostSoldByUnits.length === 0 ? <p className="text-muted">No product data.</p> : (
-                <table className="data-table" style={{ marginBottom: 0 }}>
-                  <thead><tr><th>Product</th><th style={{ textAlign: 'right' }}>Qty sold</th><th style={{ textAlign: 'right' }}>Txns</th></tr></thead>
-                  <tbody>
-                    {mostSoldByUnits.map((p, i) => (
-                      <tr key={i}>
-                        <td className="font-medium">{p.name}</td>
-                        <td style={{ textAlign: 'right', fontWeight: 600 }}>{p.qty}</td>
-                        <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>{p.txns}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">📦 Most units sold</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {mostSoldByUnits.length === 0 ? <p className="text-muted-foreground">No product data.</p> : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Product</TableHead>
+                        <TableHead className="text-right">Qty sold</TableHead>
+                        <TableHead className="text-right">Txns</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {mostSoldByUnits.map((p, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="font-medium">{p.name}</TableCell>
+                          <TableCell className="text-right" style={{ fontWeight: 600 }}>{p.qty}</TableCell>
+                          <TableCell className="text-right text-muted-foreground">{p.txns}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
 
-            <div className="glass-panel" style={{ padding: '1.25rem', gridColumn: '1 / -1' }}>
-              <h3 style={{ marginTop: 0, fontSize: '1rem' }}>📋 All products ({productArr.length})</h3>
-              <div style={{ overflowX: 'auto' }}>
-                <table className="data-table" style={{ marginBottom: 0 }}>
-                  <thead><tr>
-                    <th>Product</th><th>HSN</th>
-                    <th style={{ textAlign: 'right' }}>Qty sold</th>
-                    <th style={{ textAlign: 'right' }}>Revenue</th>
-                    <th style={{ textAlign: 'right' }}>Avg rate</th>
-                    <th style={{ textAlign: 'right' }}>Txns</th>
-                    <th>Last sold</th>
-                  </tr></thead>
-                  <tbody>
+            <Card style={{ gridColumn: '1 / -1' }}>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">📋 All products ({productArr.length})</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Product</TableHead>
+                      <TableHead>HSN</TableHead>
+                      <TableHead className="text-right">Qty sold</TableHead>
+                      <TableHead className="text-right">Revenue</TableHead>
+                      <TableHead className="text-right">Avg rate</TableHead>
+                      <TableHead className="text-right">Txns</TableHead>
+                      <TableHead>Last sold</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {productArr.sort((a, b) => b.revenue - a.revenue).map((p, i) => (
-                      <tr key={i}>
-                        <td className="font-medium">{p.name}</td>
-                        <td className="text-muted" style={{ fontSize: '0.78rem' }}>{p.hsn || '—'}</td>
-                        <td style={{ textAlign: 'right' }}>{p.qty}</td>
-                        <td style={{ textAlign: 'right' }}>{formatCurrency(p.revenue, currencyFilter)}</td>
-                        <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>{p.qty > 0 ? formatCurrency(p.revenue / p.qty, currencyFilter) : '—'}</td>
-                        <td style={{ textAlign: 'right' }}>{p.txns}</td>
-                        <td className="text-muted">{p.lastSold ? new Date(p.lastSold).toLocaleDateString('en-IN') : '—'}</td>
-                      </tr>
+                      <TableRow key={i}>
+                        <TableCell className="font-medium">{p.name}</TableCell>
+                        <TableCell className="text-muted-foreground" style={{ fontSize: '0.78rem' }}>{p.hsn || '—'}</TableCell>
+                        <TableCell className="text-right">{p.qty}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(p.revenue, currencyFilter)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{p.qty > 0 ? formatCurrency(p.revenue / p.qty, currencyFilter) : '—'}</TableCell>
+                        <TableCell className="text-right">{p.txns}</TableCell>
+                        <TableCell className="text-muted-foreground">{p.lastSold ? new Date(p.lastSold).toLocaleDateString('en-IN') : '—'}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           </div>
         );
       })()}

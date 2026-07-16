@@ -3,6 +3,9 @@ import { Download, Search, X } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { GUIDE_CONTENT } from '../userGuideContent';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
 
 // Searchable User Guide. The on-screen render and the PDF use the same content
 // array so they can never drift. The PDF is built with jsPDF.text() (real text
@@ -101,7 +104,7 @@ export default function UserGuideView() {
       // Cover-page-ish heading
       writeWrapped('Free GST Billing Software', { size: 22, bold: true, color: [30, 64, 175] });
       writeWrapped('User Guide — v1.4.0', { size: 12, color: [100, 116, 139] });
-      writeWrapped(`Generated on ${new Date().toLocaleDateString()}. by DiceCodes — github.com/IamRamgarhia/Free-GST-Billing-Software`, { size: 9, color: [148, 163, 184] });
+      writeWrapped(`Generated on ${new Date().toLocaleDateString()}. by Pranay Pazare — github.com/IamRamgarhia/Free-GST-Billing-Software`, { size: 9, color: [148, 163, 184] });
       y += 4;
 
       GUIDE_CONTENT.forEach(block => {
@@ -181,27 +184,34 @@ export default function UserGuideView() {
   };
 
   return (
-    <div className="dashboard-container" style={{ maxWidth: '900px' }}>
-      <div className="page-header">
+    <div className="dashboard-container">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="page-title">User Guide</h1>
-          <p className="page-subtitle">Everything from install to backup. Use the search box or download as a searchable PDF.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">User Guide</h1>
+          <p className="text-sm text-muted-foreground">Everything from install to backup. Use the search box or download as a searchable PDF.</p>
         </div>
-        <button className="btn btn-primary" onClick={downloadPDF} disabled={generating}>
-          <Download size={16} /> {generating ? 'Generating…' : 'Download PDF'}
-        </button>
+        <Button onClick={downloadPDF} disabled={generating}>
+          <Download className="size-4" /> {generating ? 'Generating…' : 'Download PDF'}
+        </Button>
       </div>
 
-      <div className="glass-panel" style={{ padding: '0.75rem 1rem', marginBottom: '1rem' }}>
-        <div className="search-box" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Search size={16} style={{ color: 'var(--text-muted)' }} />
-          <input type="text" placeholder="Search the guide… (e.g. 'backup', 'TDS', 'unit')" value={search}
-            onChange={e => setSearch(e.target.value)} className="form-input" style={{ flex: 1, border: 'none', background: 'transparent' }} />
-          {search && <button className="icon-btn" onClick={() => setSearch('')} title="Clear search"><X size={14} /></button>}
-        </div>
-      </div>
+      <Card className="mb-4">
+        <CardContent className="py-4">
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-9" placeholder="Search the guide… (e.g. 'backup', 'TDS', 'unit')" value={search}
+              onChange={e => setSearch(e.target.value)} />
+            {search && (
+              <button className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setSearch('')} title="Clear search">
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="glass-panel" style={{ padding: '1.25rem 1.5rem', lineHeight: 1.6, fontSize: '0.88rem' }}>
+      <Card>
+        <CardContent style={{ padding: '1.25rem 1.5rem', lineHeight: 1.6, fontSize: '0.88rem' }}>
         {filtered.length === 0 && (
           <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1rem' }}>
             Nothing in the guide matches "{search}". Try a different word, or clear the search.
@@ -219,8 +229,8 @@ export default function UserGuideView() {
                 {highlight(block.text)}
               </div>
             );
-            case 'ul': return <ul key={key} style={{ margin: '0.35rem 0 0.75rem 1.25rem' }}>{block.items.map((it, j) => <li key={j} style={{ marginBottom: '0.25rem' }}>{highlight(it)}</li>)}</ul>;
-            case 'ol': return <ol key={key} style={{ margin: '0.35rem 0 0.75rem 1.5rem' }}>{block.items.map((it, j) => <li key={j} style={{ marginBottom: '0.25rem' }}>{highlight(it)}</li>)}</ol>;
+            case 'ul': return <ul key={key} style={{ margin: '0.35rem 0 0.75rem 1.25rem', listStyle: 'disc' }}>{block.items.map((it, j) => <li key={j} style={{ marginBottom: '0.25rem' }}>{highlight(it)}</li>)}</ul>;
+            case 'ol': return <ol key={key} style={{ margin: '0.35rem 0 0.75rem 1.5rem', listStyle: 'decimal' }}>{block.items.map((it, j) => <li key={j} style={{ marginBottom: '0.25rem' }}>{highlight(it)}</li>)}</ol>;
             case 'kv': return (
               <table key={key} style={{ width: '100%', borderCollapse: 'collapse', margin: '0.5rem 0' }}>
                 <tbody>
@@ -237,7 +247,8 @@ export default function UserGuideView() {
             default: return null;
           }
         })}
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -8,6 +8,13 @@ import { toast } from './Toast';
 import PrintSettings from './PrintSettings';
 import HelpButton from './HelpButton';
 import { getBackupsList, restoreBackup, triggerBackup, deleteBackup, getTrashedBills, restoreTrashedBill, purgeTrashedBill } from '../store';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function SettingsView({ onSaved }) {
   const [profile, setProfile] = useState({
@@ -492,13 +499,12 @@ export default function SettingsView({ onSaved }) {
 
   return (
     <div className="settings-container">
-      <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div>
-            <h1 className="page-title">Settings</h1>
-            <p className="page-subtitle">Business profile, branding, integrations & data</p>
-          </div>
-          <HelpButton title="Settings — how to use">
+      <div className="mb-6 flex items-center gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Settings</h1>
+          <p className="text-sm text-muted-foreground">Business profile, branding, integrations &amp; data</p>
+        </div>
+        <HelpButton title="Settings — how to use">
             <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
               <li><strong>Company Details</strong> — this is the header block on every invoice. GSTIN drives place-of-supply detection.</li>
               <li><strong>Multi-business profiles</strong> — Save as Profile keeps the current form as a switchable profile; switch between them from the invoice generator.</li>
@@ -509,64 +515,62 @@ export default function SettingsView({ onSaved }) {
               <li><strong>Google Drive sync</strong> — connect once to auto-upload every backup to your own Drive.</li>
               <li><strong>Import / Export</strong> — CSV import for products/clients; JSON export for full backup portability.</li>
             </ul>
-          </HelpButton>
-        </div>
+        </HelpButton>
       </div>
 
       {/* ---- Stock Alerts ---- */}
-      <div className="glass-panel p-6 mb-6">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div>
-            <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Low-stock alerts</h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
-              Controls the 🔔 sidebar badge and the Dashboard low-stock list. The Inventory page colour-codes products against this threshold too.
-            </p>
-          </div>
-        </div>
-
-        <div style={{ marginTop: '0.85rem', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.85rem 1rem', alignItems: 'center' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>
-            <input type="checkbox" checked={!!stockAlerts.enabled}
-              onChange={e => setStockAlerts(prev => ({ ...prev, enabled: e.target.checked }))}
-              style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
-            <strong>Show low-stock alerts</strong>
-          </label>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            {stockAlerts.enabled
-              ? 'Notifications fire when a product\'s stock falls to or below the threshold.'
-              : 'Alerts are silenced. Inventory still tracks stock; it just doesn\'t nag you.'}
-          </span>
-
-          <label style={{ fontSize: '0.85rem', fontWeight: 600, opacity: stockAlerts.enabled ? 1 : 0.5 }}>
-            Threshold
-          </label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <input type="number" min="0" max="9999" step="1"
-              disabled={!stockAlerts.enabled}
-              className="form-input" style={{ width: '90px' }}
-              value={stockAlerts.threshold}
-              onChange={e => setStockAlerts(prev => ({ ...prev, threshold: Math.max(0, parseInt(e.target.value, 10) || 0) }))} />
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              Alert when stock ≤ this number. Common picks: <code>0</code> (only when fully out), <code>3</code>, <code>5</code> (default), <code>10</code>.
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Low-stock alerts</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Controls the 🔔 sidebar badge and the Dashboard low-stock list. The Inventory page colour-codes products against this threshold too.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.85rem 1rem', alignItems: 'center' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+              <input type="checkbox" checked={!!stockAlerts.enabled}
+                onChange={e => setStockAlerts(prev => ({ ...prev, enabled: e.target.checked }))}
+                style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
+              <strong>Show low-stock alerts</strong>
+            </label>
+            <span className="text-xs text-muted-foreground">
+              {stockAlerts.enabled
+                ? 'Notifications fire when a product\'s stock falls to or below the threshold.'
+                : 'Alerts are silenced. Inventory still tracks stock; it just doesn\'t nag you.'}
             </span>
-          </div>
-        </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.85rem' }}>
-          <button type="button" className="btn btn-primary"
-            disabled={stockAlertsSaving}
-            onClick={async () => {
-              setStockAlertsSaving(true);
-              try {
-                await saveStockAlertSettings(stockAlerts);
-                toast('Low-stock alert settings saved', 'success');
-              } catch { toast('Failed to save', 'error'); }
-              setStockAlertsSaving(false);
-            }}>
-            <Save size={16} /> {stockAlertsSaving ? 'Saving…' : 'Save'}
-          </button>
-        </div>
-      </div>
+            <Label style={{ fontWeight: 600, opacity: stockAlerts.enabled ? 1 : 0.5 }}>
+              Threshold
+            </Label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Input type="number" min="0" max="9999" step="1"
+                disabled={!stockAlerts.enabled}
+                className="w-24"
+                value={stockAlerts.threshold}
+                onChange={e => setStockAlerts(prev => ({ ...prev, threshold: Math.max(0, parseInt(e.target.value, 10) || 0) }))} />
+              <span className="text-xs text-muted-foreground">
+                Alert when stock ≤ this number. Common picks: <code>0</code> (only when fully out), <code>3</code>, <code>5</code> (default), <code>10</code>.
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <Button type="button"
+              disabled={stockAlertsSaving}
+              onClick={async () => {
+                setStockAlertsSaving(true);
+                try {
+                  await saveStockAlertSettings(stockAlerts);
+                  toast('Low-stock alert settings saved', 'success');
+                } catch { toast('Failed to save', 'error'); }
+                setStockAlertsSaving(false);
+              }}>
+              <Save className="size-4" /> {stockAlertsSaving ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* ---- Thermal Printer Settings ---- */}
       <PrintSettings />
@@ -575,19 +579,22 @@ export default function SettingsView({ onSaved }) {
       <BackupAndTrashPanel />
 
       {/* ---- Modules / Features ---- */}
-      <div className="glass-panel p-6 mb-6">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div>
-            <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Modules</h3>
-            <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0 }}>
-              Turn off the features you don't need. They disappear from the sidebar and forms — your data stays untouched.
-            </p>
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div>
+              <CardTitle className="text-base">Modules</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Turn off the features you don't need. They disappear from the sidebar and forms — your data stays untouched.
+              </p>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={resetModules}>
+              Reset to default
+            </Button>
           </div>
-          <button type="button" className="btn btn-secondary" onClick={resetModules} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem' }}>
-            Reset to default
-          </button>
-        </div>
-        <div style={{ marginTop: '1rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
+        </CardHeader>
+        <CardContent>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
           {FEATURE_GROUPS.map(group => (
             <div key={group.id} className="surface-card">
               <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-primary)', marginBottom: '0.15rem' }}>{group.label}</div>
@@ -615,14 +622,18 @@ export default function SettingsView({ onSaved }) {
             </div>
           ))}
         </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* ---- Region Preference ---- */}
-      <div className="glass-panel p-6 mb-6">
-        <h3 className="section-title" style={{ marginTop: 0 }}>Region Preference</h3>
-        <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '0.85rem' }}>
-          Choose how the app behaves. You can change this any time without losing data.
-        </p>
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Region Preference</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Choose how the app behaves. You can change this any time without losing data.
+          </p>
+        </CardHeader>
+        <CardContent>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           {[
             { id: 'india', label: '🇮🇳 India only', desc: 'GST flows, INR-first, GSTR-1/3B, E-Way Bill, UPI QR' },
@@ -639,58 +650,69 @@ export default function SettingsView({ onSaved }) {
             </button>
           ))}
         </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* ---- Business Profile ---- */}
-      <form onSubmit={handleSave} className="glass-panel p-6 mb-6" ref={companyFormRef}>
-        <h3 className="section-title">Company Details</h3>
+      <Card className="mb-6">
+      <form onSubmit={handleSave} ref={companyFormRef}>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Company Details</CardTitle>
+        </CardHeader>
+        <CardContent>
         {(() => {
           const cc = getCountryConfig(profile.country);
           return (
             <div className="grid grid-cols-2 gap-4">
-              <div className="form-group full-width">
-                <label className="form-label">Business Name *</label>
-                <input required type="text" name="businessName" className="form-input" value={profile.businessName} onChange={handleChange} />
+              <div className="col-span-2">
+                <Label className="mb-1.5 block">Business Name *</Label>
+                <Input required type="text" name="businessName" value={profile.businessName} onChange={handleChange} />
               </div>
-              <div className="form-group">
-                <label className="form-label">Country</label>
-                <select name="country" className="form-input" value={profile.country || 'India'} onChange={handleChange}>
-                  {/* If the saved country is filtered out by the region toggle, keep it visible. */}
-                  {profile.country && !visibleCountries.some(c => c.name === profile.country) && (
-                    <option value={profile.country}>{profile.country}</option>
-                  )}
-                  {visibleCountries.map(c => <option key={c.code} value={c.name}>{c.name}</option>)}
-                </select>
+              <div>
+                <Label className="mb-1.5 block">Country</Label>
+                <Select name="country" value={profile.country || 'India'} onValueChange={(v) => handleChange({ target: { name: 'country', value: v } })}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {/* If the saved country is filtered out by the region toggle, keep it visible. */}
+                    {profile.country && !visibleCountries.some(c => c.name === profile.country) && (
+                      <SelectItem value={profile.country}>{profile.country}</SelectItem>
+                    )}
+                    {visibleCountries.map(c => <SelectItem key={c.code} value={c.name}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="form-group full-width">
-                <label className="form-label">Address</label>
-                <textarea rows="2" name="address" className="form-input" value={profile.address} onChange={handleChange} />
+              <div className="col-span-2">
+                <Label className="mb-1.5 block">Address</Label>
+                <Textarea rows="2" name="address" value={profile.address} onChange={handleChange} />
               </div>
-              <div className="form-group">
-                <label className="form-label">City</label>
-                <input type="text" name="city" className="form-input" value={profile.city || ''} onChange={handleChange} placeholder="e.g. Mumbai" />
+              <div>
+                <Label className="mb-1.5 block">City</Label>
+                <Input type="text" name="city" value={profile.city || ''} onChange={handleChange} placeholder="e.g. Mumbai" />
               </div>
-              <div className="form-group">
-                <label className="form-label">{cc.postalLabel}</label>
-                <input type="text" name="pin" className="form-input" value={profile.pin || ''} onChange={handleChange} placeholder={cc.postalLabel} />
+              <div>
+                <Label className="mb-1.5 block">{cc.postalLabel}</Label>
+                <Input type="text" name="pin" value={profile.pin || ''} onChange={handleChange} placeholder={cc.postalLabel} />
               </div>
-              <div className="form-group">
-                <label className="form-label">{cc.stateLabel}</label>
+              <div>
+                <Label className="mb-1.5 block">{cc.stateLabel}</Label>
                 {(() => {
                   const stateOpts = getStatesForCountry(profile.country || 'India');
                   return stateOpts.length > 0 ? (
-                    <select name="state" className="form-input" value={profile.state} onChange={handleChange}>
-                      <option value="">Select {cc.stateLabel}</option>
-                      {stateOpts.map(s => <option key={s} value={s}>{s}</option>)}
-                    </select>
+                    <Select name="state" value={profile.state || '__default__'} onValueChange={(v) => handleChange({ target: { name: 'state', value: v === '__default__' ? '' : v } })}>
+                      <SelectTrigger className="w-full"><SelectValue placeholder={`Select ${cc.stateLabel}`} /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__default__">Select {cc.stateLabel}</SelectItem>
+                        {stateOpts.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   ) : (
-                    <input type="text" name="state" className="form-input" value={profile.state || ''} onChange={handleChange} placeholder={cc.stateLabel} />
+                    <Input type="text" name="state" value={profile.state || ''} onChange={handleChange} placeholder={cc.stateLabel} />
                   );
                 })()}
               </div>
-              <div className="form-group">
-                <label className="form-label">{cc.taxIdLabel}</label>
-                <input type="text" name="gstin" className="form-input"
+              <div>
+                <Label className="mb-1.5 block">{cc.taxIdLabel}</Label>
+                <Input type="text" name="gstin"
                   style={taxIdWarning ? { borderColor: '#f59e0b' } : undefined}
                   value={profile.gstin}
                   onChange={(e) => { handleChange(e); if (taxIdWarning) setTaxIdWarning(''); }}
@@ -698,13 +720,13 @@ export default function SettingsView({ onSaved }) {
                   placeholder={cc.taxIdPlaceholder} maxLength={20} />
                 {taxIdWarning && <small style={{ color: '#d97706', fontSize: '0.7rem', display: 'block', marginTop: '0.2rem' }}>⚠ {taxIdWarning}</small>}
               </div>
-              <div className="form-group">
-                <label className="form-label">Email</label>
-                <input type="email" name="email" className="form-input" value={profile.email} onChange={handleChange} />
+              <div>
+                <Label className="mb-1.5 block">Email</Label>
+                <Input type="email" name="email" value={profile.email} onChange={handleChange} />
               </div>
-              <div className="form-group">
-                <label className="form-label">Phone</label>
-                <input type="text" name="phone" className="form-input" value={profile.phone} onChange={handleChange} />
+              <div>
+                <Label className="mb-1.5 block">Phone</Label>
+                <Input type="text" name="phone" value={profile.phone} onChange={handleChange} />
               </div>
             </div>
           );
@@ -722,15 +744,15 @@ export default function SettingsView({ onSaved }) {
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.5rem', marginTop: '2rem' }}>
                 <div>
-                  <h3 className="section-title" style={{ margin: 0 }}>Payment Accounts</h3>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.15rem 0 0' }}>
+                  <h3 className="text-lg font-semibold text-foreground">Payment Accounts</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
                     Multiple bank / UPI accounts per profile. Pick one per invoice in the Customize panel.
                     The ⭐ default account is preselected on new invoices.
                   </p>
                 </div>
-                <button type="button" className="btn btn-primary" onClick={openAddAccount}>
-                  <Plus size={16} /> Add account
-                </button>
+                <Button type="button" onClick={openAddAccount}>
+                  <Plus className="size-4" /> Add account
+                </Button>
               </div>
 
               {/* Migration banner — one-time prompt to lift the legacy flat fields into the new array. */}
@@ -740,9 +762,9 @@ export default function SettingsView({ onSaved }) {
                   <div style={{ flex: 1 }}>
                     <strong>Your existing bank details are still on this profile.</strong> Click below to import them as the first Payment Account, then add more.
                     <div style={{ marginTop: '0.5rem' }}>
-                      <button type="button" className="btn btn-secondary" onClick={importLegacyAsAccount} style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem' }}>
+                      <Button type="button" variant="outline" size="sm" onClick={importLegacyAsAccount}>
                         Import &amp; continue →
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -778,15 +800,15 @@ export default function SettingsView({ onSaved }) {
                       </div>
                       <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
                         {!a.isDefault && (
-                          <button type="button" className="icon-btn" onClick={() => markDefault(a)} title="Set as default">⭐</button>
+                          <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => markDefault(a)} title="Set as default">⭐</Button>
                         )}
-                        <button type="button" className="icon-btn" onClick={() => moveAccountIdx(idx, -1)} disabled={idx === 0} title="Move up">↑</button>
-                        <button type="button" className="icon-btn" onClick={() => moveAccountIdx(idx, 1)} disabled={idx === accounts.length - 1} title="Move down">↓</button>
-                        <button type="button" className="icon-btn" onClick={() => toggleAccountActive(a)} title={a.isActive === false ? 'Activate' : 'Deactivate'}>
+                        <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => moveAccountIdx(idx, -1)} disabled={idx === 0} title="Move up">↑</Button>
+                        <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => moveAccountIdx(idx, 1)} disabled={idx === accounts.length - 1} title="Move down">↓</Button>
+                        <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => toggleAccountActive(a)} title={a.isActive === false ? 'Activate' : 'Deactivate'}>
                           {a.isActive === false ? '✓' : '∅'}
-                        </button>
-                        <button type="button" className="icon-btn icon-btn-blue" onClick={() => openEditAccount(a)} title="Edit"><Edit3 size={15} /></button>
-                        <button type="button" className="icon-btn icon-btn-red" onClick={() => removeAccount(a)} title="Delete"><Trash2 size={15} /></button>
+                        </Button>
+                        <Button type="button" variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => openEditAccount(a)} title="Edit"><Edit3 className="size-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => removeAccount(a)} title="Delete"><Trash2 className="size-4" /></Button>
                       </div>
                     </div>
                   ))}
@@ -795,49 +817,51 @@ export default function SettingsView({ onSaved }) {
 
               {/* PAN sits OUTSIDE the accounts list because it's profile-level, not per-account */}
               {isIndia && (
-                <div className="form-group" style={{ marginTop: '1rem', maxWidth: '300px' }}>
-                  <label className="form-label">PAN Number (business-level)</label>
-                  <input type="text" name="pan" className="form-input" value={profile.pan || ''} onChange={handleChange} placeholder="e.g. AAAAA1234A" maxLength={10} />
+                <div style={{ marginTop: '1rem', maxWidth: '300px' }}>
+                  <Label className="mb-1.5 block">PAN Number (business-level)</Label>
+                  <Input type="text" name="pan" value={profile.pan || ''} onChange={handleChange} placeholder="e.g. AAAAA1234A" maxLength={10} />
                 </div>
               )}
 
               {/* Add/Edit modal */}
               {editingAccount && (
-                <div className="modal-overlay" onClick={cancelAccount}>
-                  <div className="modal-content" style={{ maxWidth: '560px' }} onClick={e => e.stopPropagation()}>
-                    <h3 className="section-title" style={{ marginTop: 0 }}>{getPaymentAccounts(profile).some(a => a.id === editingAccount.id) ? 'Edit account' : 'Add account'}</h3>
+                <Dialog open onOpenChange={(o) => { if (!o) cancelAccount(); }}>
+                  <DialogContent className="sm:max-w-xl">
+                    <DialogHeader>
+                      <DialogTitle>{getPaymentAccounts(profile).some(a => a.id === editingAccount.id) ? 'Edit account' : 'Add account'}</DialogTitle>
+                    </DialogHeader>
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                        <label className="form-label">Label (shown in the dropdown)</label>
-                        <input type="text" className="form-input" value={editingAccount.label}
+                      <div className="col-span-2">
+                        <Label className="mb-1.5 block">Label (shown in the dropdown)</Label>
+                        <Input type="text" value={editingAccount.label}
                           onChange={e => setEditingAccount(a => ({ ...a, label: e.target.value }))}
                           placeholder="e.g. HDFC Current — 1234" />
                       </div>
-                      <div className="form-group">
-                        <label className="form-label">Bank Name</label>
-                        <input type="text" className="form-input" value={editingAccount.bankName}
+                      <div>
+                        <Label className="mb-1.5 block">Bank Name</Label>
+                        <Input type="text" value={editingAccount.bankName}
                           onChange={e => setEditingAccount(a => ({ ...a, bankName: e.target.value }))} />
                       </div>
-                      <div className="form-group">
-                        <label className="form-label">Account Number {!isIndia && '/ IBAN'}</label>
-                        <input type="text" className="form-input" value={editingAccount.accountNumber}
+                      <div>
+                        <Label className="mb-1.5 block">Account Number {!isIndia && '/ IBAN'}</Label>
+                        <Input type="text" value={editingAccount.accountNumber}
                           onChange={e => setEditingAccount(a => ({ ...a, accountNumber: e.target.value }))} />
                       </div>
-                      <div className="form-group">
-                        <label className="form-label">{bankCC.bankLabel || 'IFSC Code'}</label>
-                        <input type="text" className="form-input" value={editingAccount.ifsc}
+                      <div>
+                        <Label className="mb-1.5 block">{bankCC.bankLabel || 'IFSC Code'}</Label>
+                        <Input type="text" value={editingAccount.ifsc}
                           onChange={e => setEditingAccount(a => ({ ...a, ifsc: e.target.value }))}
                           placeholder={bankCC.bankLabel} />
                       </div>
-                      <div className="form-group">
-                        <label className="form-label">SWIFT / BIC (optional)</label>
-                        <input type="text" className="form-input" value={editingAccount.swift}
+                      <div>
+                        <Label className="mb-1.5 block">SWIFT / BIC (optional)</Label>
+                        <Input type="text" value={editingAccount.swift}
                           onChange={e => setEditingAccount(a => ({ ...a, swift: e.target.value }))}
                           placeholder="e.g. HDFCINBB" />
                       </div>
-                      <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                        <label className="form-label">UPI ID (optional — drives the QR for this account)</label>
-                        <input type="text" className="form-input"
+                      <div className="col-span-2">
+                        <Label className="mb-1.5 block">UPI ID (optional — drives the QR for this account)</Label>
+                        <Input type="text"
                           style={accountUpiWarning ? { borderColor: '#f59e0b' } : undefined}
                           value={editingAccount.upiId}
                           onChange={e => { setEditingAccount(a => ({ ...a, upiId: e.target.value })); if (accountUpiWarning) setAccountUpiWarning(''); }}
@@ -848,13 +872,13 @@ export default function SettingsView({ onSaved }) {
                           placeholder="e.g. yourbusiness@hdfcbank" />
                         {accountUpiWarning && <small style={{ color: '#d97706', fontSize: '0.7rem', display: 'block', marginTop: '0.2rem' }}>⚠ {accountUpiWarning}</small>}
                       </div>
-                      <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                        <label className="form-label">Internal notes (not printed on the PDF)</label>
-                        <textarea rows="2" className="form-input" value={editingAccount.notes}
+                      <div className="col-span-2">
+                        <Label className="mb-1.5 block">Internal notes (not printed on the PDF)</Label>
+                        <Textarea rows="2" value={editingAccount.notes}
                           onChange={e => setEditingAccount(a => ({ ...a, notes: e.target.value }))}
                           placeholder="e.g. Use for export clients only" />
                       </div>
-                      <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                      <div className="col-span-2">
                         <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', cursor: 'pointer' }}>
                           <input type="checkbox" checked={!!editingAccount.isDefault}
                             onChange={e => setEditingAccount(a => ({ ...a, isDefault: e.target.checked }))}
@@ -863,28 +887,28 @@ export default function SettingsView({ onSaved }) {
                         </label>
                       </div>
                     </div>
-                    <div className="flex gap-2 justify-end mt-4">
-                      <button type="button" className="btn btn-secondary" onClick={cancelAccount}>Cancel</button>
-                      <button type="button" className="btn btn-primary" onClick={saveAccountForm}>
-                        <Save size={16} /> Save account
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={cancelAccount}>Cancel</Button>
+                      <Button type="button" onClick={saveAccountForm}>
+                        <Save className="size-4" /> Save account
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
               )}
             </>
           );
         })()}
 
         {/* Invoice Number Format */}
-        <h3 className="section-title mt-8"><Hash size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Invoice Number Format</h3>
+        <h3 className="mt-8 text-lg font-semibold text-foreground"><Hash size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Invoice Number Format</h3>
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, padding: '1rem 1.25rem', marginBottom: '1rem' }}>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0 0 0.5rem' }}>Preview:</p>
           <p style={{ fontSize: '1.1rem', fontWeight: 700, fontFamily: 'monospace', color: 'var(--accent)', margin: 0 }}>{getInvNumPreview()}</p>
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <div className="form-group full-width">
-            <label className="form-label">Format Style</label>
+          <div className="col-span-2">
+            <Label className="mb-1.5 block">Format Style</Label>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               {[
                 { id: 'branded', label: 'Branded Sequential', desc: 'PREFIX/2026-27/0001' },
@@ -904,15 +928,15 @@ export default function SettingsView({ onSaved }) {
               ))}
             </div>
           </div>
-          <div className="form-group">
-            <label className="form-label">Brand Prefix</label>
-            <input type="text" className="form-input" value={invNumSettings.brandPrefix}
+          <div>
+            <Label className="mb-1.5 block">Brand Prefix</Label>
+            <Input type="text" value={invNumSettings.brandPrefix}
               onChange={e => handleInvNumChange('brandPrefix', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
               placeholder="e.g. ACME, BK (leave empty for INV/EST/CN)" maxLength={10} />
             <p className="field-hint">Your brand name or abbreviation. Leave empty to use default type prefix (INV, EST, CN, BOS).</p>
           </div>
-          <div className="form-group">
-            <label className="form-label">Separator</label>
+          <div>
+            <Label className="mb-1.5 block">Separator</Label>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               {['/', '-', '#'].map(sep => (
                 <button key={sep} type="button"
@@ -926,8 +950,8 @@ export default function SettingsView({ onSaved }) {
           </div>
           {invNumSettings.format !== 'random' && (
             <>
-              <div className="form-group">
-                <label className="form-label">Include Financial Year</label>
+              <div>
+                <Label className="mb-1.5 block">Include Financial Year</Label>
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: 4 }}>
                   <button type="button"
                     className={`type-chip ${invNumSettings.showFinYear ? 'type-chip-active' : ''}`}
@@ -937,39 +961,42 @@ export default function SettingsView({ onSaved }) {
                     onClick={() => handleInvNumChange('showFinYear', false)}>No</button>
                 </div>
               </div>
-              <div className="form-group">
-                <label className="form-label">Number Padding</label>
-                <select className="form-input" value={invNumSettings.padDigits}
-                  onChange={e => handleInvNumChange('padDigits', Number(e.target.value))}>
-                  <option value={3}>3 digits (001)</option>
-                  <option value={4}>4 digits (0001)</option>
-                  <option value={5}>5 digits (00001)</option>
-                  <option value={6}>6 digits (000001)</option>
-                </select>
+              <div>
+                <Label className="mb-1.5 block">Number Padding</Label>
+                <Select value={String(invNumSettings.padDigits)}
+                  onValueChange={v => handleInvNumChange('padDigits', Number(v))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="3">3 digits (001)</SelectItem>
+                    <SelectItem value="4">4 digits (0001)</SelectItem>
+                    <SelectItem value="5">5 digits (00001)</SelectItem>
+                    <SelectItem value="6">6 digits (000001)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </>
           )}
         </div>
         <div className="mt-4 flex justify-end">
-          <button type="button" className="btn btn-primary" onClick={handleSaveInvNumSettings} disabled={invNumSaving}>
-            <Save size={16} /> {invNumSaving ? 'Saving...' : 'Save Number Format'}
-          </button>
+          <Button type="button" onClick={handleSaveInvNumSettings} disabled={invNumSaving}>
+            <Save className="size-4" /> {invNumSaving ? 'Saving...' : 'Save Number Format'}
+          </Button>
         </div>
 
         {/* Logo & Signature */}
-        <h3 className="section-title mt-8">Branding</h3>
+        <h3 className="mt-8 text-lg font-semibold text-foreground">Branding</h3>
         <div className="grid grid-cols-2 gap-4">
-          <div className="form-group">
-            <label className="form-label">Business Logo</label>
+          <div>
+            <Label className="mb-1.5 block">Business Logo</Label>
             <div className="upload-area">
               {profile.logo ? (
                 <div className="logo-upload-section">
                   <div className="logo-preview-box">
                     <img src={profile.logo} alt="Logo" style={{ height: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', display: 'block' }} />
-                    <button type="button" className="icon-btn icon-btn-red upload-remove" onClick={() => removeImage('logo')}><Trash2 size={14} /></button>
+                    <Button type="button" variant="ghost" size="icon" className="size-7 text-red-600 upload-remove" onClick={() => removeImage('logo')}><Trash2 className="size-3.5" /></Button>
                   </div>
                   <div className="logo-size-control">
-                    <label className="form-label" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Logo Size on Invoice</label>
+                    <Label className="mb-1 block" style={{ fontSize: '0.75rem' }}>Logo Size on Invoice</Label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>S</span>
                       <input type="range" min="24" max="80" value={profile.logoHeight || 48} onChange={(e) => setProfile(prev => ({ ...prev, logoHeight: Number(e.target.value) }))} className="logo-slider" />
@@ -987,13 +1014,13 @@ export default function SettingsView({ onSaved }) {
               <input ref={logoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageUpload('logo', e)} />
             </div>
           </div>
-          <div className="form-group">
-            <label className="form-label">Signature / Stamp</label>
+          <div>
+            <Label className="mb-1.5 block">Signature / Stamp</Label>
             <div className="upload-area">
               {profile.signature ? (
                 <div className="upload-preview">
                   <img src={profile.signature} alt="Signature" className="upload-img" />
-                  <button type="button" className="icon-btn icon-btn-red upload-remove" onClick={() => removeImage('signature')}><Trash2 size={14} /></button>
+                  <Button type="button" variant="ghost" size="icon" className="size-7 text-red-600 upload-remove" onClick={() => removeImage('signature')}><Trash2 className="size-3.5" /></Button>
                 </div>
               ) : (
                 <button type="button" className="upload-btn" onClick={() => sigInputRef.current?.click()}>
@@ -1006,18 +1033,23 @@ export default function SettingsView({ onSaved }) {
         </div>
 
         <div className="mt-6 flex justify-end">
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            <Save size={18} /> {saving ? 'Saving...' : 'Save Profile'}
-          </button>
+          <Button type="submit" disabled={saving}>
+            <Save className="size-4" /> {saving ? 'Saving...' : 'Save Profile'}
+          </Button>
         </div>
+        </CardContent>
       </form>
+      </Card>
 
       {/* ---- Cloud Backup ---- */}
-      <div className="glass-panel p-6 mb-6">
-        <h3 className="section-title">Cloud Backup (Google Drive)</h3>
-        <p className="page-subtitle mb-4">
-          Auto-sync your invoices to Google Drive — no coding or API setup needed.
-        </p>
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Cloud Backup (Google Drive)</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Auto-sync your invoices to Google Drive — no coding or API setup needed.
+          </p>
+        </CardHeader>
+        <CardContent>
 
         {/* Easy method */}
         <div style={{ background: 'var(--bg-secondary, #f8fafc)', borderRadius: '10px', padding: '1.25rem', marginBottom: '1rem', border: '1px solid var(--border)' }}>
@@ -1047,60 +1079,64 @@ export default function SettingsView({ onSaved }) {
           </summary>
           <div style={{ paddingTop: '0.75rem' }}>
             <div className="grid grid-cols-2 gap-4">
-              <div className="form-group full-width">
-                <label className="form-label">Google OAuth Client ID</label>
-                <input type="text" name="googleClientId" className="form-input" value={profile.googleClientId} onChange={handleChange}
+              <div className="col-span-2">
+                <Label className="mb-1.5 block">Google OAuth Client ID</Label>
+                <Input type="text" name="googleClientId" value={profile.googleClientId} onChange={handleChange}
                   placeholder="xxxx.apps.googleusercontent.com" />
                 <p className="field-hint">
                   <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer"
                     style={{ color: 'var(--primary)' }}>Open Google Cloud Console</a> &rarr; Create Project &rarr; Enable Drive API &rarr; Create OAuth Client ID (Web app) &rarr; Add <code>http://localhost:5173</code> as origin.
                 </p>
               </div>
-              <div className="form-group">
-                <label className="form-label">Drive Folder Name</label>
-                <input type="text" name="googleDriveFolder" className="form-input" value={profile.googleDriveFolder} onChange={handleChange}
+              <div>
+                <Label className="mb-1.5 block">Drive Folder Name</Label>
+                <Input type="text" name="googleDriveFolder" value={profile.googleDriveFolder} onChange={handleChange}
                   placeholder="GST Billing Invoices" />
               </div>
-              <div className="form-group">
-                <label className="form-label">Status</label>
+              <div>
+                <Label className="mb-1.5 block">Status</Label>
                 <div className="flex gap-2 mt-2">
                   {driveConnected ? (
                     <>
                       <span className="status-badge" style={{ background: '#ecfdf5', color: '#059669' }}>
                         <Cloud size={14} /> Connected
                       </span>
-                      <button type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+                      <Button type="button" variant="outline" size="sm"
                         onClick={handleDisconnectDrive}>
-                        <CloudOff size={14} /> Disconnect
-                      </button>
+                        <CloudOff className="size-3.5" /> Disconnect
+                      </Button>
                     </>
                   ) : (
-                    <button type="button" className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
+                    <Button type="button"
                       onClick={handleConnectDrive} disabled={connecting}>
-                      <Cloud size={16} /> {connecting ? 'Connecting...' : 'Connect Google Drive'}
-                    </button>
+                      <Cloud className="size-4" /> {connecting ? 'Connecting...' : 'Connect Google Drive'}
+                    </Button>
                   )}
                 </div>
               </div>
             </div>
           </div>
         </details>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* ---- Terms Templates ---- */}
-      <div className="glass-panel p-6 mb-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="section-title" style={{ margin: 0 }}>Terms & Conditions Templates</h3>
-          <button type="button" className="btn btn-secondary" onClick={() => setEditingTemplate({ id: '', name: '', content: '' })}>
-            <Plus size={16} /> New Template
-          </button>
-        </div>
-        <p className="page-subtitle mb-4">Create reusable templates or pick from ready-made ones below.</p>
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">Terms &amp; Conditions Templates</CardTitle>
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditingTemplate({ id: '', name: '', content: '' })}>
+              <Plus className="size-4" /> New Template
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Create reusable templates or pick from ready-made ones below.</p>
+        </CardHeader>
+        <CardContent>
 
         {/* Quick Templates */}
         {!editingTemplate && (
           <div className="quick-templates-section">
-            <p className="form-label" style={{ marginBottom: '0.5rem' }}>Quick Start — Pick a template for your business:</p>
+            <p className="mb-2 block text-sm font-medium">Quick Start — Pick a template for your business:</p>
             <div className="quick-templates-grid">
               {[
                 { name: 'Services (IT, Consulting, Freelance)', content: '1. Payment is due within 15 days of invoice date via NEFT/RTGS/UPI unless otherwise agreed.\n2. Late payment interest of 18% per annum will apply on overdue amounts as per MSME Act, 2006.\n3. All amounts are exclusive of GST (CGST/SGST/IGST) as applicable under the GST Act, 2017.\n4. Services rendered are non-refundable once delivered and accepted by the client.\n5. TDS (if applicable) must be deducted as per Income Tax Act. Please share TDS certificate (Form 16A) within 15 days.\n6. All deliverables remain the intellectual property of the service provider until full payment is received.\n7. Any disputes shall be subject to the exclusive jurisdiction of courts in the service provider\'s city.\n8. This is a computer-generated invoice and does not require a physical signature.' },
@@ -1123,27 +1159,27 @@ export default function SettingsView({ onSaved }) {
 
         {editingTemplate && (
           <div className="template-editor">
-            <div className="form-group">
-              <label className="form-label">Template Name</label>
-              <input type="text" className="form-input" value={editingTemplate.name}
+            <div className="mb-4">
+              <Label className="mb-1.5 block">Template Name</Label>
+              <Input type="text" value={editingTemplate.name}
                 onChange={e => setEditingTemplate({ ...editingTemplate, name: e.target.value })}
                 placeholder="e.g. Standard Terms, Export Terms" />
             </div>
-            <div className="form-group">
-              <label className="form-label">Content (paste your terms here)</label>
-              <textarea rows="8" className="form-input" value={editingTemplate.content}
+            <div className="mb-4">
+              <Label className="mb-1.5 block">Content (paste your terms here)</Label>
+              <Textarea rows="8" value={editingTemplate.content}
                 onChange={e => setEditingTemplate({ ...editingTemplate, content: e.target.value })}
                 placeholder="Paste or type your terms & conditions..." />
             </div>
             <div className="flex gap-2 justify-end">
-              <button type="button" className="btn btn-secondary" onClick={() => setEditingTemplate(null)}>Cancel</button>
-              <button type="button" className="btn btn-primary" onClick={handleSaveTemplate}><Save size={16} /> Save Template</button>
+              <Button type="button" variant="outline" onClick={() => setEditingTemplate(null)}>Cancel</Button>
+              <Button type="button" onClick={handleSaveTemplate}><Save className="size-4" /> Save Template</Button>
             </div>
           </div>
         )}
 
         {termsTemplates.length === 0 && !editingTemplate ? (
-          <p className="text-muted" style={{ fontSize: '0.85rem' }}>No templates yet.</p>
+          <p className="text-sm text-muted-foreground">No templates yet.</p>
         ) : (
           <div className="template-list">
             {termsTemplates.map(tpl => (
@@ -1151,8 +1187,8 @@ export default function SettingsView({ onSaved }) {
                 <div className="template-card-header">
                   <strong>{tpl.name}</strong>
                   <div className="flex gap-2">
-                    <button className="icon-btn icon-btn-blue" onClick={() => setEditingTemplate({ ...tpl })} title="Edit"><EditIcon size={14} /></button>
-                    <button className="icon-btn icon-btn-red" onClick={() => handleDeleteTemplate(tpl.id)} title="Delete"><Trash2 size={14} /></button>
+                    <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => setEditingTemplate({ ...tpl })} title="Edit"><EditIcon size={14} /></Button>
+                    <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDeleteTemplate(tpl.id)} title="Delete"><Trash2 className="size-3.5" /></Button>
                   </div>
                 </div>
                 <p className="template-card-preview">{tpl.content}</p>
@@ -1160,26 +1196,30 @@ export default function SettingsView({ onSaved }) {
             ))}
           </div>
         )}
-      </div>
+        </CardContent>
+      </Card>
 
       {/* ---- Multi-Business Profiles ---- */}
-      <div className="glass-panel p-6 mb-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="section-title" style={{ margin: 0 }}>Business Profiles</h3>
-          <div className="flex gap-2">
-            <button type="button" className="btn btn-secondary" onClick={handleAddNewProfile}>
-              <Plus size={16} /> Add New Profile
-            </button>
-            <button type="button" className="btn btn-primary" onClick={handleSaveAsProfile}>
-              <Building2 size={16} /> Save as Profile
-            </button>
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">Business Profiles</CardTitle>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={handleAddNewProfile}>
+                <Plus className="size-4" /> Add New Profile
+              </Button>
+              <Button type="button" size="sm" onClick={handleSaveAsProfile}>
+                <Building2 className="size-4" /> Save as Profile
+              </Button>
+            </div>
           </div>
-        </div>
-        <p className="page-subtitle mb-4">
-          Save multiple business profiles and switch between them instantly. Switching auto-saves your current profile first.
-        </p>
+          <p className="text-sm text-muted-foreground">
+            Save multiple business profiles and switch between them instantly. Switching auto-saves your current profile first.
+          </p>
+        </CardHeader>
+        <CardContent>
         {businessProfiles.length === 0 ? (
-          <p className="text-muted" style={{ fontSize: '0.85rem' }}>
+          <p className="text-sm text-muted-foreground">
             No saved profiles yet. Fill in your business details above and click "Save as Profile".
           </p>
         ) : (
@@ -1197,13 +1237,13 @@ export default function SettingsView({ onSaved }) {
                     </span>
                   </div>
                   <div className="flex gap-2">
-                    <button className="btn btn-secondary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}
+                    <Button variant="outline" size="sm"
                       onClick={() => handleLoadProfile(bp)} disabled={isActive}>
                       {isActive ? 'Current' : 'Switch'}
-                    </button>
-                    <button className="icon-btn icon-btn-red" onClick={() => handleDeleteProfile(bp.id)} title="Delete">
-                      <Trash2 size={14} />
-                    </button>
+                    </Button>
+                    <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDeleteProfile(bp.id)} title="Delete">
+                      <Trash2 className="size-3.5" />
+                    </Button>
                   </div>
                 </div>
                 {bp.address && <p className="template-card-preview">{bp.address}</p>}
@@ -1212,14 +1252,18 @@ export default function SettingsView({ onSaved }) {
             })}
           </div>
         )}
-      </div>
+        </CardContent>
+      </Card>
 
       {/* ---- Data Management ---- */}
-      <div className="glass-panel p-6 mb-6">
-        <h3 className="section-title">App Updates</h3>
-        <p className="page-subtitle mb-4">Check if a newer version is available.</p>
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">App Updates</CardTitle>
+          <p className="text-sm text-muted-foreground">Check if a newer version is available.</p>
+        </CardHeader>
+        <CardContent>
         <div className="flex gap-4 items-center">
-          <button type="button" className="btn btn-secondary" disabled={checkingUpdate} onClick={async () => {
+          <Button type="button" variant="outline" disabled={checkingUpdate} onClick={async () => {
             setCheckingUpdate(true);
             try {
               const res = await fetch('/api/check-update');
@@ -1237,10 +1281,10 @@ export default function SettingsView({ onSaved }) {
             }
             setCheckingUpdate(false);
           }}>
-            <RefreshCw size={18} className={checkingUpdate ? 'spin' : ''} /> {checkingUpdate ? 'Checking...' : 'Check for Updates'}
-          </button>
+            <RefreshCw className={`size-4 ${checkingUpdate ? 'spin' : ''}`} /> {checkingUpdate ? 'Checking...' : 'Check for Updates'}
+          </Button>
           {updateInfo && (
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            <span className="text-sm text-muted-foreground">
               Current: v{updateInfo.current}{updateInfo.latest ? ` | Latest: v${updateInfo.latest}` : ''}
             </span>
           )}
@@ -1254,10 +1298,14 @@ export default function SettingsView({ onSaved }) {
             </a>
           </div>
         )}
-      </div>
+        </CardContent>
+      </Card>
 
-      <div className="glass-panel p-6">
-        <h3 className="section-title">Data Management</h3>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Data Management</CardTitle>
+        </CardHeader>
+        <CardContent>
 
         {/* Privacy notice — uses the global .notice .notice-info utility so dark/light look identical to every other info card. */}
         <div className="notice notice-info" style={{ marginBottom: '1rem' }}>
@@ -1272,28 +1320,30 @@ export default function SettingsView({ onSaved }) {
           </div>
         </div>
 
-        <p className="page-subtitle mb-6">
+        <p className="mb-6 text-sm text-muted-foreground">
           Choose what to back up or restore — invoices, clients, products, settings, custom units, or just specific parts.
           Backup files are plain JSON you can keep on a USB drive, OneDrive, or your own Google Drive.
         </p>
         <div className="flex gap-4" style={{ flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary" onClick={() => setShowExportModal(true)}><Download size={18} /> Export Backup…</button>
-          <button type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}><Upload size={18} /> Import Backup…</button>
+          <Button type="button" onClick={() => setShowExportModal(true)}><Download className="size-4" /> Export Backup…</Button>
+          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}><Upload className="size-4" /> Import Backup…</Button>
           <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportPick} style={{ display: 'none' }} />
         </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* ----------------------- Export modal ----------------------- */}
-      {showExportModal && (
-        <div className="modal-overlay" onClick={() => !drivePending && setShowExportModal(false)}>
-          <div className="modal-content" style={{ maxWidth: '600px' }} onClick={e => e.stopPropagation()}>
-            <h3 className="section-title" style={{ marginTop: 0 }}>Export Backup</h3>
-            <p style={{ fontSize: '0.82rem', color: '#64748b', marginBottom: '0.75rem' }}>
+      <Dialog open={showExportModal} onOpenChange={(o) => { if (!o && !drivePending) setShowExportModal(false); }}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Export Backup</DialogTitle>
+          </DialogHeader>
+            <p className="text-sm text-muted-foreground">
               Choose what to include. Everything is on by default — uncheck anything you don't want.
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => exportToggleAll(true)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Select all</button>
-              <button type="button" className="btn btn-secondary" onClick={() => exportToggleAll(false)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Clear all</button>
+              <Button type="button" variant="outline" size="sm" onClick={() => exportToggleAll(true)}>Select all</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => exportToggleAll(false)}>Clear all</Button>
             </div>
             <div className="cbx-list">
               {ALL_BACKUP_PARTS.map(p => (
@@ -1318,21 +1368,22 @@ export default function SettingsView({ onSaved }) {
               </span>
             </label>
 
-            <div className="flex gap-2 justify-end mt-4">
-              <button type="button" className="btn btn-secondary" onClick={() => setShowExportModal(false)} disabled={drivePending}>Cancel</button>
-              <button type="button" className="btn btn-primary" onClick={runExport} disabled={drivePending || !Object.values(exportSel).some(Boolean)}>
-                {drivePending ? 'Uploading…' : <><Download size={16} /> Download Backup</>}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowExportModal(false)} disabled={drivePending}>Cancel</Button>
+              <Button type="button" onClick={runExport} disabled={drivePending || !Object.values(exportSel).some(Boolean)}>
+                {drivePending ? 'Uploading…' : <><Download className="size-4" /> Download Backup</>}
+              </Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ----------------------- Import modal ----------------------- */}
       {showImportModal && importInspection && (
-        <div className="modal-overlay" onClick={() => setShowImportModal(false)}>
-          <div className="modal-content" style={{ maxWidth: '600px' }} onClick={e => e.stopPropagation()}>
-            <h3 className="section-title" style={{ marginTop: 0 }}>Restore from Backup</h3>
+        <Dialog open onOpenChange={(o) => { if (!o) setShowImportModal(false); }}>
+          <DialogContent className="sm:max-w-xl">
+            <DialogHeader>
+              <DialogTitle>Restore from Backup</DialogTitle>
+            </DialogHeader>
             <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '0.75rem' }}>
               File contents preview
               {importInspection.exportedAt && <span> — exported {new Date(importInspection.exportedAt).toLocaleString()}</span>}
@@ -1346,8 +1397,8 @@ export default function SettingsView({ onSaved }) {
               ⚠ Restoring will <strong>overwrite matching records by ID</strong> in the categories you select. Records you didn't tick are untouched. We recommend exporting a fresh backup of your current data first.
             </div>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => importToggleAll(true)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Select all (with data)</button>
-              <button type="button" className="btn btn-secondary" onClick={() => importToggleAll(false)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Clear all</button>
+              <Button type="button" variant="outline" size="sm" onClick={() => importToggleAll(true)}>Select all (with data)</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => importToggleAll(false)}>Clear all</Button>
             </div>
             <div className="cbx-list">
               {ALL_BACKUP_PARTS.map(p => {
@@ -1366,14 +1417,14 @@ export default function SettingsView({ onSaved }) {
                 );
               })}
             </div>
-            <div className="flex gap-2 justify-end mt-4">
-              <button type="button" className="btn btn-secondary" onClick={() => setShowImportModal(false)}>Cancel</button>
-              <button type="button" className="btn btn-primary" onClick={runImport} disabled={!Object.values(importSel).some(Boolean)}>
-                <Upload size={16} /> Restore selected
-              </button>
-            </div>
-          </div>
-        </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowImportModal(false)}>Cancel</Button>
+              <Button type="button" onClick={runImport} disabled={!Object.values(importSel).some(Boolean)}>
+                <Upload className="size-4" /> Restore selected
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
@@ -1456,27 +1507,29 @@ function BackupAndTrashPanel() {
   };
 
   return (
-    <div className="glass-panel p-6 mb-6">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '0.75rem' }}>
-        <div>
-          <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>
-            💾 Backup Management + 🗑 Trash Bin
-          </h3>
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>
-            Automatic daily snapshots kept for 30 days · Deleted invoices soft-trash for 30 days (v1.9.5+).
-          </p>
+    <Card className="mb-6">
+      <CardHeader className="pb-3">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <CardTitle className="text-base">
+              💾 Backup Management + 🗑 Trash Bin
+            </CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Automatic daily snapshots kept for 30 days · Deleted invoices soft-trash for 30 days (v1.9.5+).
+            </p>
+          </div>
+          <Button variant="outline" size="sm"
+            onClick={async () => {
+              await triggerBackup();
+              toast('Manual backup triggered', 'success');
+              loadAll();
+            }}>
+            <SaveIcon className="size-3.5" /> Backup now
+          </Button>
         </div>
-        <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }}
-          onClick={async () => {
-            await triggerBackup();
-            toast('Manual backup triggered', 'success');
-            loadAll();
-          }}>
-          <SaveIcon size={14} /> Backup now
-        </button>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
+      </CardHeader>
+      <CardContent>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
         {/* Backups list */}
         <div style={{ padding: '0.85rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
           <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>📅 Daily backups ({backups.length})</h4>
@@ -1496,14 +1549,14 @@ function BackupAndTrashPanel() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  <button className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
+                  <Button variant="outline" size="sm"
                     onClick={() => handleRestoreBackup(b.date)}>
                     Restore
-                  </button>
-                  <button className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem', color: '#dc2626', borderColor: '#fca5a5' }}
+                  </Button>
+                  <Button variant="outline" size="sm" className="text-red-600"
                     onClick={() => handleDeleteBackup(b.date)} title="Delete this backup">
                     Delete
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -1529,16 +1582,17 @@ function BackupAndTrashPanel() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem' }}
-                    onClick={() => handleRestoreTrash(bill.id)}>Restore</button>
-                  <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem', color: '#dc2626', borderColor: '#fca5a5' }}
-                    onClick={() => handlePurgeTrash(bill.id)}>Delete forever</button>
+                  <Button variant="outline" size="sm"
+                    onClick={() => handleRestoreTrash(bill.id)}>Restore</Button>
+                  <Button variant="outline" size="sm" className="text-red-600"
+                    onClick={() => handlePurgeTrash(bill.id)}>Delete forever</Button>
                 </div>
               </div>
             ))}
           </div>
         </div>
       </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

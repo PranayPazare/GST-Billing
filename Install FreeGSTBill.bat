@@ -8,7 +8,7 @@ echo  ========================================================
 echo.
 echo     Free GST Billing Software
 echo     Free - Offline - Open Source
-echo     by DiceCodes
+echo     by Pranay Pazare
 echo.
 echo  ========================================================
 echo.

@@ -3,6 +3,14 @@ import { Receipt, Plus, Trash2, Search, Printer, Pencil } from 'lucide-react';
 import { getAllReceipts, saveReceipt, deleteReceipt, getAllBills, getProfile, getNextInvoiceNumber, saveBill } from '../store';
 import { formatCurrency, numberToWords } from '../utils';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
 
@@ -244,85 +252,88 @@ export default function ReceiptVoucher() {
 
   return (
     <div className="dashboard-container">
-      <div className="page-header">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="page-title">Receipts</h1>
-          <p className="page-subtitle">Generate payment receipts for clients</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Receipts</h1>
+          <p className="text-sm text-muted-foreground">Generate payment receipts for clients</p>
         </div>
-        <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> New Receipt</button>
+        <Button onClick={openAdd}><Plus className="size-4" /> New Receipt</Button>
       </div>
 
-      {/* Add Modal */}
-      {showForm && (
-        <div className="modal-overlay" onClick={closeForm}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-            <h3 className="section-title">{editingId ? 'Edit Payment Receipt' : 'New Payment Receipt'}</h3>
+      {/* Add/Edit Modal */}
+      <Dialog open={showForm} onOpenChange={o => { if (!o) closeForm(); }}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{editingId ? 'Edit Payment Receipt' : 'New Payment Receipt'}</DialogTitle>
+          </DialogHeader>
 
-            {/* Quick select from unpaid invoices */}
-            {unpaidBills.length > 0 && !form.againstInvoice && (
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="form-label">Quick Select — Unpaid Invoices</label>
-                <div className="client-picker" style={{ maxHeight: '150px' }}>
-                  {unpaidBills.slice(0, 10).map(bill => (
-                    <button key={bill.id} className="client-picker-item" onClick={() => selectInvoice(bill)}>
-                      <div>
-                        <strong>{bill.clientName}</strong>
-                        <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{bill.invoiceNumber}</span>
-                      </div>
-                      {/* v1.10.23 — hide the outstanding chip on overpaid
-                          bills (they don't need another receipt). */}
-                      {(bill.totalAmount - (bill.paidAmount || 0)) > 0.005 && (
-                        <span style={{ fontWeight: 600 }}>{formatCurrency(bill.totalAmount - (bill.paidAmount || 0))}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-group">
-                <label className="form-label">Receipt No</label>
-                <input type="text" className="form-input" value={form.receiptNo} onChange={e => updateField('receiptNo', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Date</label>
-                <input type="date" className="form-input" value={form.date} onChange={e => updateField('date', e.target.value)} />
-              </div>
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label className="form-label">Received From (Client Name) *</label>
-                <input type="text" className="form-input" value={form.clientName} onChange={e => updateField('clientName', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Amount *</label>
-                <input type="number" className="form-input" value={form.amount} onChange={e => updateField('amount', e.target.value)} min="0" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Payment Mode</label>
-                <select className="form-input" value={form.paymentMode} onChange={e => updateField('paymentMode', e.target.value)}>
-                  {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Reference / Transaction No</label>
-                <input type="text" className="form-input" value={form.referenceNo} onChange={e => updateField('referenceNo', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Against Invoice</label>
-                <input type="text" className="form-input" value={form.againstInvoice} onChange={e => updateField('againstInvoice', e.target.value)} placeholder="e.g. INV/2025-26/0001" />
-              </div>
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label className="form-label">Note (optional)</label>
-                <input type="text" className="form-input" value={form.note} onChange={e => updateField('note', e.target.value)} />
+          {/* Quick select from unpaid invoices */}
+          {unpaidBills.length > 0 && !form.againstInvoice && (
+            <div>
+              <Label className="mb-1.5 block">Quick Select — Unpaid Invoices</Label>
+              <div className="client-picker" style={{ maxHeight: '150px' }}>
+                {unpaidBills.slice(0, 10).map(bill => (
+                  <button key={bill.id} className="client-picker-item" onClick={() => selectInvoice(bill)}>
+                    <div>
+                      <strong>{bill.clientName}</strong>
+                      <span className="ml-2 text-xs text-muted-foreground">{bill.invoiceNumber}</span>
+                    </div>
+                    {/* v1.10.23 — hide the outstanding chip on overpaid
+                        bills (they don't need another receipt). */}
+                    {(bill.totalAmount - (bill.paidAmount || 0)) > 0.005 && (
+                      <span style={{ fontWeight: 600 }}>{formatCurrency(bill.totalAmount - (bill.paidAmount || 0))}</span>
+                    )}
+                  </button>
+                ))}
               </div>
             </div>
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}>Save Receipt</button>
+          )}
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label className="mb-1.5 block">Receipt No</Label>
+              <Input type="text" value={form.receiptNo} onChange={e => updateField('receiptNo', e.target.value)} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Date</Label>
+              <Input type="date" value={form.date} onChange={e => updateField('date', e.target.value)} />
+            </div>
+            <div className="col-span-2">
+              <Label className="mb-1.5 block">Received From (Client Name) *</Label>
+              <Input type="text" value={form.clientName} onChange={e => updateField('clientName', e.target.value)} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Amount *</Label>
+              <Input type="number" value={form.amount} onChange={e => updateField('amount', e.target.value)} min="0" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Payment Mode</Label>
+              <Select value={form.paymentMode} onValueChange={v => updateField('paymentMode', v)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_MODES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Reference / Transaction No</Label>
+              <Input type="text" value={form.referenceNo} onChange={e => updateField('referenceNo', e.target.value)} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Against Invoice</Label>
+              <Input type="text" value={form.againstInvoice} onChange={e => updateField('againstInvoice', e.target.value)} placeholder="e.g. INV/2025-26/0001" />
+            </div>
+            <div className="col-span-2">
+              <Label className="mb-1.5 block">Note (optional)</Label>
+              <Input type="text" value={form.note} onChange={e => updateField('note', e.target.value)} />
             </div>
           </div>
-        </div>
-      )}
+          <DialogFooter>
+            <Button variant="outline" onClick={closeForm}>Cancel</Button>
+            <Button onClick={handleSave}>Save Receipt</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Hidden receipt for printing */}
       {previewReceipt && (
@@ -352,60 +363,66 @@ export default function ReceiptVoucher() {
       )}
 
       {/* Search */}
-      <div className="glass-panel p-4 mb-6">
-        <div className="search-box" style={{ maxWidth: '400px' }}>
-          <Search size={16} className="search-icon" />
-          <input type="text" placeholder="Search receipts..." value={search}
-            onChange={e => setSearch(e.target.value)} className="search-input" />
-        </div>
-      </div>
+      <Card className="mb-6">
+        <CardContent className="py-4">
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-9" placeholder="Search receipts..." value={search}
+              onChange={e => setSearch(e.target.value)} />
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Receipts Table */}
-      <div className="glass-panel">
-        <div className="table-header"><h3>Payment Receipts</h3></div>
-        {filtered.length === 0 ? (
-          <div className="empty-state">
-            <Receipt size={48} />
-            <p>{receipts.length === 0 ? 'No receipts generated yet.' : 'No receipts match your search.'}</p>
-            {receipts.length === 0 && <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Create Receipt</button>}
-          </div>
-        ) : (
-          <div className="table-scroll">
-            <table className="data-table" style={{ minWidth: '700px' }}>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Receipt No</th>
-                  <th>Client</th>
-                  <th>Against Invoice</th>
-                  <th style={{ textAlign: 'right' }}>Amount</th>
-                  <th>Mode</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(rcp => (
-                  <tr key={rcp.id}>
-                    <td className="text-muted">{rcp.date ? new Date(rcp.date).toLocaleDateString('en-IN') : ''}</td>
-                    <td><span className="invoice-badge">{rcp.receiptNo}</span></td>
-                    <td className="font-medium">{rcp.clientName}</td>
-                    <td className="text-muted">{rcp.againstInvoice || '-'}</td>
-                    <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(rcp.amount)}</td>
-                    <td className="text-muted">{rcp.paymentMode}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button className="icon-btn icon-btn-blue" onClick={() => printReceipt(rcp)} title="Print"><Printer size={15} /></button>
-                        <button className="icon-btn" onClick={() => openEdit(rcp)} title="Edit"><Pencil size={15} /></button>
-                        <button className="icon-btn icon-btn-red" onClick={() => handleDelete(rcp.id)} title="Delete"><Trash2 size={15} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Payment Receipts</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+              <Receipt className="size-12" />
+              <p>{receipts.length === 0 ? 'No receipts generated yet.' : 'No receipts match your search.'}</p>
+              {receipts.length === 0 && <Button onClick={openAdd}><Plus className="size-4" /> Create Receipt</Button>}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table className="min-w-[700px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Receipt No</TableHead>
+                    <TableHead>Client</TableHead>
+                    <TableHead>Against Invoice</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Mode</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map(rcp => (
+                    <TableRow key={rcp.id}>
+                      <TableCell className="text-muted-foreground">{rcp.date ? new Date(rcp.date).toLocaleDateString('en-IN') : ''}</TableCell>
+                      <TableCell><Badge variant="secondary">{rcp.receiptNo}</Badge></TableCell>
+                      <TableCell className="font-medium">{rcp.clientName}</TableCell>
+                      <TableCell className="text-muted-foreground">{rcp.againstInvoice || '-'}</TableCell>
+                      <TableCell className="text-right font-bold">{formatCurrency(rcp.amount)}</TableCell>
+                      <TableCell className="text-muted-foreground">{rcp.paymentMode}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => printReceipt(rcp)} title="Print"><Printer className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="size-7" onClick={() => openEdit(rcp)} title="Edit"><Pencil className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete(rcp.id)} title="Delete"><Trash2 className="size-4" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -3,6 +3,14 @@ import { Wallet, Plus, Edit3, Trash2, Search, X, Save, Download, Calendar } from
 import { getAllExpenses, saveExpense, deleteExpense } from '../store';
 import { formatCurrency, getFYOptions } from '../utils';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Each category is tagged with its ITR (Income Tax Return) head so the
 // v1.7.0+ ITR Filing Summary can auto-aggregate expenses under the correct
@@ -204,190 +212,227 @@ export default function ExpenseTracker() {
 
   return (
     <div className="dashboard-container">
-      <div className="page-header">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="page-title">Expenses</h1>
-          <p className="page-subtitle">Track business expenses for P&L and ITC claims</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Expenses</h1>
+          <p className="text-sm text-muted-foreground">Track business expenses for P&amp;L and ITC claims</p>
         </div>
         <div className="flex gap-2">
-          <button className="btn btn-secondary" onClick={exportCSV}><Download size={16} /> Export CSV</button>
-          <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Expense</button>
+          <Button variant="outline" onClick={exportCSV}><Download className="size-4" /> Export CSV</Button>
+          <Button onClick={openAdd}><Plus className="size-4" /> Add Expense</Button>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-        <div className="stat-card">
-          <div className="stat-icon stat-icon-purple"><Wallet size={22} /></div>
-          <div><p className="stat-label">Total Expenses</p><h2 className="stat-value stat-value-purple">{formatCurrency(totalAmount)}</h2></div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon stat-icon-green"><Calendar size={22} /></div>
-          <div><p className="stat-label">GST Paid (ITC)</p><h2 className="stat-value stat-value-green">{formatCurrency(totalGST)}</h2></div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon stat-icon-blue"><Wallet size={22} /></div>
-          <div><p className="stat-label">Entries</p><h2 className="stat-value">{filtered.length}</h2></div>
-        </div>
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        <Card>
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex size-11 items-center justify-center rounded-lg bg-purple-100 text-purple-600 dark:bg-purple-950 dark:text-purple-300">
+              <Wallet className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Total Expenses</p>
+              <h2 className="text-xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(totalAmount)}</h2>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex size-11 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
+              <Calendar className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">GST Paid (ITC)</p>
+              <h2 className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalGST)}</h2>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex size-11 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300">
+              <Wallet className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Entries</p>
+              <h2 className="text-xl font-bold text-foreground">{filtered.length}</h2>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Filters */}
-      <div className="glass-panel p-4 mb-6">
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div className="search-box" style={{ maxWidth: '300px' }}>
-            <Search size={16} className="search-icon" />
-            <input type="text" placeholder="Search expenses..." value={search}
-              onChange={e => setSearch(e.target.value)} className="search-input" />
+      <Card className="mb-6">
+        <CardContent className="py-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative w-full max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input className="pl-9" placeholder="Search expenses..." value={search}
+                onChange={e => setSearch(e.target.value)} />
+            </div>
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-full sm:w-48"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {CATEGORY_NAMES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={fyFilter} onValueChange={setFyFilter}>
+              <SelectTrigger className="w-full sm:w-48"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {fyOptions.map(fy => <SelectItem key={fy.value} value={fy.value}>{fy.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {(search || categoryFilter !== 'all') && (
+              <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => { setSearch(''); setCategoryFilter('all'); }}><X className="size-4" /></Button>
+            )}
           </div>
-          <select className="filter-select" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
-            <option value="all">All Categories</option>
-            {CATEGORY_NAMES.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select className="filter-select" value={fyFilter} onChange={e => setFyFilter(e.target.value)}>
-            {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
-          </select>
-          {(search || categoryFilter !== 'all') && (
-            <button className="icon-btn icon-btn-red" onClick={() => { setSearch(''); setCategoryFilter('all'); }}><X size={15} /></button>
-          )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Add/Edit Modal */}
-      {showForm && (
-        <div className="modal-overlay" onClick={closeForm}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '620px' }}>
-            <h3 className="section-title">{editingId ? 'Edit Expense' : 'Add Expense'}</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-group">
-                <label className="form-label">Date *</label>
-                <input type="date" className="form-input" value={form.date} onChange={e => updateField('date', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Category</label>
-                <select className="form-input" value={form.category} onChange={e => updateField('category', e.target.value)}>
-                  {CATEGORY_NAMES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label className="form-label">Description *</label>
-                <input type="text" className="form-input" value={form.description}
-                  onChange={e => updateField('description', e.target.value)} placeholder="e.g. AWS Hosting - March" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Amount (incl. GST) *</label>
-                <input type="number" className="form-input" value={form.amount}
-                  onChange={e => { updateField('amount', e.target.value); if (form.gstPercent) handleGSTCalc(form.gstPercent); }}
-                  placeholder="0.00" min="0" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">GST % (for ITC)</label>
-                <input type="number" className="form-input" value={form.gstPercent}
-                  onChange={e => handleGSTCalc(e.target.value)} placeholder="18" min="0" max="28" />
-                {form.gstAmount > 0 && <p className="field-hint">GST: {formatCurrency(form.gstAmount)}</p>}
-              </div>
-              <div className="form-group">
-                <label className="form-label">Vendor Name</label>
-                <input type="text" className="form-input" value={form.vendorName}
-                  onChange={e => updateField('vendorName', e.target.value)} placeholder="Optional" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Vendor GSTIN</label>
-                <input type="text" className="form-input" value={form.vendorGstin}
-                  onChange={e => updateField('vendorGstin', e.target.value)} placeholder="For ITC claim" maxLength={15} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Invoice / Bill No</label>
-                <input type="text" className="form-input" value={form.invoiceNo}
-                  onChange={e => updateField('invoiceNo', e.target.value)} placeholder="Optional" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Payment Mode</label>
-                <select className="form-input" value={form.paymentMode} onChange={e => updateField('paymentMode', e.target.value)}>
-                  {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </div>
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={!!form.interstate}
-                    onChange={e => updateField('interstate', e.target.checked)}
-                    style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
-                  <span>
-                    <strong>Inter-state expense</strong> — vendor charged IGST (different state)
-                    <span style={{ color: '#94a3b8', fontSize: '0.72rem', display: 'block' }}>
-                      Routes ITC to IGST in GSTR-3B. Common: AWS / Google / Adobe / SaaS billed from an out-of-state office. Tip: check the vendor's GSTIN — first 2 digits are their state code.
-                    </span>
-                  </span>
-                </label>
-              </div>
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label className="form-label">Note (optional)</label>
-                <input type="text" className="form-input" value={form.note}
-                  onChange={e => updateField('note', e.target.value)} placeholder="Any additional note..." />
-              </div>
+      <Dialog open={showForm} onOpenChange={o => { if (!o) closeForm(); }}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editingId ? 'Edit Expense' : 'Add Expense'}</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label className="mb-1.5 block">Date *</Label>
+              <Input type="date" value={form.date} onChange={e => updateField('date', e.target.value)} />
             </div>
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
+            <div>
+              <Label className="mb-1.5 block">Category</Label>
+              <Select value={form.category} onValueChange={v => updateField('category', v)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {CATEGORY_NAMES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2">
+              <Label className="mb-1.5 block">Description *</Label>
+              <Input value={form.description}
+                onChange={e => updateField('description', e.target.value)} placeholder="e.g. AWS Hosting - March" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Amount (incl. GST) *</Label>
+              <Input type="number" value={form.amount}
+                onChange={e => { updateField('amount', e.target.value); if (form.gstPercent) handleGSTCalc(form.gstPercent); }}
+                placeholder="0.00" min="0" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">GST % (for ITC)</Label>
+              <Input type="number" value={form.gstPercent}
+                onChange={e => handleGSTCalc(e.target.value)} placeholder="18" min="0" max="28" />
+              {form.gstAmount > 0 && <p className="mt-1 text-xs text-muted-foreground">GST: {formatCurrency(form.gstAmount)}</p>}
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Vendor Name</Label>
+              <Input value={form.vendorName}
+                onChange={e => updateField('vendorName', e.target.value)} placeholder="Optional" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Vendor GSTIN</Label>
+              <Input value={form.vendorGstin}
+                onChange={e => updateField('vendorGstin', e.target.value)} placeholder="For ITC claim" maxLength={15} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Invoice / Bill No</Label>
+              <Input value={form.invoiceNo}
+                onChange={e => updateField('invoiceNo', e.target.value)} placeholder="Optional" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Payment Mode</Label>
+              <Select value={form.paymentMode} onValueChange={v => updateField('paymentMode', v)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_MODES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2">
+              <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <input type="checkbox" checked={!!form.interstate}
+                  onChange={e => updateField('interstate', e.target.checked)}
+                  className="mt-0.5 size-4 accent-primary" />
+                <span>
+                  <strong>Inter-state expense</strong> — vendor charged IGST (different state)
+                  <span className="block text-xs text-muted-foreground">
+                    Routes ITC to IGST in GSTR-3B. Common: AWS / Google / Adobe / SaaS billed from an out-of-state office. Tip: check the vendor's GSTIN — first 2 digits are their state code.
+                  </span>
+                </span>
+              </label>
+            </div>
+            <div className="col-span-2">
+              <Label className="mb-1.5 block">Note (optional)</Label>
+              <Input value={form.note}
+                onChange={e => updateField('note', e.target.value)} placeholder="Any additional note..." />
             </div>
           </div>
-        </div>
-      )}
+          <DialogFooter>
+            <Button variant="outline" onClick={closeForm}>Cancel</Button>
+            <Button onClick={handleSave}><Save className="size-4" /> {editingId ? 'Update' : 'Save'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Expense Table */}
-      <div className="glass-panel">
-        <div className="table-header"><h3>Expense Records</h3></div>
-        {filtered.length === 0 ? (
-          <div className="empty-state">
-            <Wallet size={48} />
-            <p>{expenses.length === 0 ? 'No expenses recorded yet.' : 'No expenses match your filters.'}</p>
-            {expenses.length === 0 && <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Expense</button>}
-          </div>
-        ) : (
-          <div className="table-scroll">
-            <table className="data-table" style={{ minWidth: '800px' }}>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Description</th>
-                  <th>Category</th>
-                  <th>Vendor</th>
-                  <th style={{ textAlign: 'right' }}>Amount</th>
-                  <th style={{ textAlign: 'right' }}>GST</th>
-                  <th>Mode</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(exp => (
-                  <tr key={exp.id}>
-                    <td className="text-muted">{exp.date ? new Date(exp.date).toLocaleDateString('en-IN') : ''}</td>
-                    <td className="font-medium">{exp.description}</td>
-                    <td><span className="type-badge">{exp.category}</span></td>
-                    <td className="text-muted">{exp.vendorName || '-'}</td>
-                    <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(exp.amount)}</td>
-                    <td style={{ textAlign: 'right' }} className="text-muted">{exp.gstAmount ? formatCurrency(exp.gstAmount) : '-'}</td>
-                    <td className="text-muted">{exp.paymentMode}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button className="icon-btn icon-btn-blue" onClick={() => openEdit(exp)} title="Edit"><Edit3 size={15} /></button>
-                        <button className="icon-btn icon-btn-red" onClick={() => handleDelete(exp.id)} title="Delete"><Trash2 size={15} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                  <td colSpan={4}>Total</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(totalAmount)}</td>
-                  <td style={{ textAlign: 'right' }}>{formatCurrency(totalGST)}</td>
-                  <td colSpan={2}></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        )}
-      </div>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Expense Records</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+              <Wallet className="size-12" />
+              <p>{expenses.length === 0 ? 'No expenses recorded yet.' : 'No expenses match your filters.'}</p>
+              {expenses.length === 0 && <Button onClick={openAdd}><Plus className="size-4" /> Add Expense</Button>}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Vendor</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-right">GST</TableHead>
+                    <TableHead>Mode</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map(exp => (
+                    <TableRow key={exp.id}>
+                      <TableCell className="text-muted-foreground">{exp.date ? new Date(exp.date).toLocaleDateString('en-IN') : ''}</TableCell>
+                      <TableCell className="font-medium">{exp.description}</TableCell>
+                      <TableCell><Badge variant="secondary">{exp.category}</Badge></TableCell>
+                      <TableCell className="text-muted-foreground">{exp.vendorName || '-'}</TableCell>
+                      <TableCell className="text-right font-bold">{formatCurrency(exp.amount)}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{exp.gstAmount ? formatCurrency(exp.gstAmount) : '-'}</TableCell>
+                      <TableCell className="text-muted-foreground">{exp.paymentMode}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => openEdit(exp)} title="Edit"><Edit3 className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete(exp.id)} title="Delete"><Trash2 className="size-4" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="border-t-2 font-bold hover:bg-transparent">
+                    <TableCell colSpan={4}>Total</TableCell>
+                    <TableCell className="text-right">{formatCurrency(totalAmount)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(totalGST)}</TableCell>
+                    <TableCell colSpan={2}></TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

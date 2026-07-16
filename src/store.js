@@ -233,6 +233,34 @@ export const deleteProduct = async (id) => {
   return apiFetch(`${API}/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
 };
 
+// ---- Batches (pharmacy: batch no + expiry + MRP per batch) ----
+// A product (drug master) can have many batches. Displayed stock for a
+// product = sum of its batches' qty. Dispensing consumes earliest-expiry
+// first (FEFO) and never touches expired stock — handled server-side.
+export const getAllBatches = async () => {
+  return apiFetch(`${API}/batches`);
+};
+
+export const saveBatch = async (batch) => {
+  const res = await apiFetch(`${API}/batches`, { method: 'POST', body: JSON.stringify(batch) });
+  if (res.id) batch.id = res.id;
+  return batch;
+};
+
+export const deleteBatch = async (id) => {
+  return apiFetch(`${API}/batches/${encodeURIComponent(id)}`, { method: 'DELETE' });
+};
+
+// Dispense `qty` of a product FEFO. Resolves to { consumed:[{batchNo,
+// expiryDate, mrp, qtyUsed}], dispensedQty, amount }. On insufficient
+// in-date stock the API returns 409; apiFetch throws with err.body.
+export const dispenseStock = async (productId, qty) => {
+  return apiFetch(`${API}/batches/dispense`, {
+    method: 'POST',
+    body: JSON.stringify({ productId, qty }),
+  });
+};
+
 // ---- Expenses ----
 export const getAllExpenses = async () => {
   return apiFetch(`${API}/expenses`);

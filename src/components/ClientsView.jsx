@@ -5,6 +5,12 @@ import { getAllClients, getAllBills, deleteClient, saveClient, deleteBill, saveB
 import { formatCurrency, INVOICE_TYPES } from '../utils';
 import { toast } from './Toast';
 import ClientModal from './ClientModal';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const STATUS_COLORS = {
   unpaid: { label: 'Unpaid', color: '#f59e0b', bg: '#fffbeb' },
@@ -604,11 +610,11 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
 
   return (
     <div className="dashboard-container">
-      <div className="page-header">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <div>
-            <h1 className="page-title">Clients</h1>
-            <p className="page-subtitle">Client-wise invoice ledger and outstanding</p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Clients</h1>
+            <p className="text-sm text-muted-foreground">Client-wise invoice ledger and outstanding</p>
           </div>
           <HelpButton title="Clients — how to use">
             <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
@@ -622,16 +628,16 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
           </HelpButton>
         </div>
         <div className="flex gap-2">
-          <input type="file" accept=".csv" ref={csvInputRef} style={{ display: 'none' }} onChange={handleCSVImport} />
-          <button className="btn btn-secondary" onClick={() => csvInputRef.current?.click()}>
-            <Upload size={16} /> Import CSV
-          </button>
-          <button className="btn btn-secondary" onClick={openAddClient}>
-            <Plus size={18} /> Add Client
-          </button>
-          <button className="btn btn-primary" onClick={onNew}>
-            <FileText size={18} /> New Invoice
-          </button>
+          <input type="file" accept=".csv" ref={csvInputRef} className="hidden" onChange={handleCSVImport} />
+          <Button variant="outline" onClick={() => csvInputRef.current?.click()}>
+            <Upload className="size-4" /> Import CSV
+          </Button>
+          <Button variant="outline" onClick={openAddClient}>
+            <Plus className="size-4" /> Add Client
+          </Button>
+          <Button onClick={onNew}>
+            <FileText className="size-4" /> New Invoice
+          </Button>
         </div>
       </div>
 
@@ -639,26 +645,34 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
       <ClientModal show={showForm} onClose={closeForm} onSave={handleModalSave} client={modalClient} isEditing={!!editingClientId} defaultCountry={profileCountry} />
 
       {/* Search */}
-      <div className="glass-panel p-4 mb-6">
-        <div className="search-box" style={{ maxWidth: '400px' }}>
-          <Search size={16} className="search-icon" />
-          <input type="text" placeholder="Search clients..." value={search}
-            onChange={e => setSearch(e.target.value)} className="search-input" />
-          {search && <button className="icon-btn" onClick={() => setSearch('')}><X size={14} /></button>}
-        </div>
-      </div>
+      <Card className="mb-6">
+        <CardContent className="py-4">
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-9" placeholder="Search clients..." value={search}
+              onChange={e => setSearch(e.target.value)} />
+            {search && (
+              <button className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setSearch('')}>
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Client cards */}
       {sortedClients.length === 0 ? (
-        <div className="glass-panel p-6">
-          <div className="empty-state">
-            <Users size={48} />
-            <p>No clients found.</p>
-            <button className="btn btn-secondary" onClick={openAddClient} style={{ marginTop: '0.5rem' }}>
-              <Plus size={16} /> Add Your First Client
-            </button>
-          </div>
-        </div>
+        <Card>
+          <CardContent>
+            <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+              <Users className="size-12" />
+              <p>No clients found.</p>
+              <Button variant="outline" onClick={openAddClient}>
+                <Plus className="size-4" /> Add Your First Client
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       ) : (
         <div className="client-list">
           {sortedClients.map(clientName => {
@@ -668,7 +682,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
             const clientBills = isExpanded ? getClientBills(clientName) : [];
 
             return (
-              <div key={clientName} className="glass-panel mb-4" style={{ overflow: 'hidden' }}>
+              <Card key={clientName} className="mb-4" style={{ overflow: 'hidden' }}>
                 {/* Client header */}
                 <div className="client-card-header" onClick={() => setExpandedClient(isExpanded ? null : clientName)}>
                   <div className="client-card-info">
@@ -704,7 +718,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
                       </span>
                     </div>
                     <div style={{ marginLeft: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      {isExpanded ? 'Hide' : 'View'} {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      {isExpanded ? 'Hide' : 'View'} {isExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                     </div>
                   </div>
                 </div>
@@ -714,17 +728,17 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
                   <div className="client-invoices">
                     {/* Action bar (right-aligned) — Statement + Aging PDFs. */}
                     <div style={{ padding: '0.5rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <button className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }}
+                      <Button variant="outline" size="sm"
                         onClick={() => generateClientStatement(clientName)}
                         title="Account statement: every invoice, credit note, payment, and running balance in one PDF">
-                        <Download size={14} /> Statement PDF
-                      </button>
+                        <Download className="size-4" /> Statement PDF
+                      </Button>
                       {/* v1.10.22 — Aging breakdown (0-30 / 31-60 / 61-90 / 90+). */}
-                      <button className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }}
+                      <Button variant="outline" size="sm"
                         onClick={() => generateAgingReport(clientName)}
                         title="Aging report: outstanding invoices bucketed by how overdue they are">
-                        <Download size={14} /> Aging PDF
-                      </button>
+                        <Download className="size-4" /> Aging PDF
+                      </Button>
                     </div>
 
                     {/* v1.10.22 — Aging summary strip: shows the four
@@ -765,92 +779,98 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
                     )}
                     {clientBills.length === 0 ? (
                       <div style={{ padding: '1.5rem', textAlign: 'center' }}>
-                        <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: '0.75rem' }}>No invoices for this client yet.</p>
-                        <button className="btn btn-primary" style={{ fontSize: '0.8rem', padding: '0.4rem 1rem' }} onClick={onNew}>
-                          <Plus size={15} /> Create Invoice
-                        </button>
+                        <p className="text-muted-foreground" style={{ fontSize: '0.85rem', marginBottom: '0.75rem' }}>No invoices for this client yet.</p>
+                        <Button size="sm" onClick={onNew}>
+                          <Plus className="size-4" /> Create Invoice
+                        </Button>
                       </div>
                     ) : (
-                      <div className="table-scroll">
-                        <table className="data-table" style={{ marginBottom: 0, minWidth: '750px' }}>
-                          <thead>
-                            <tr>
-                              <th>Date</th>
-                              <th>Invoice No.</th>
-                              <th>Type</th>
-                              <th style={{ textAlign: 'right' }}>Amount</th>
-                              <th>Status</th>
-                              <th>Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
+                      <div className="overflow-x-auto">
+                        <Table className="min-w-[750px]">
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Date</TableHead>
+                              <TableHead>Invoice No.</TableHead>
+                              <TableHead>Type</TableHead>
+                              <TableHead className="text-right">Amount</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead>Actions</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
                             {clientBills.map(bill => {
                               const status = bill.status || 'unpaid';
                               const sc = STATUS_COLORS[status] || STATUS_COLORS.unpaid;
                               const isOverdue = status !== 'paid' && bill.data?.details?.dueDate && new Date(bill.data.details.dueDate) < new Date();
                               return (
-                                <tr key={bill.id} style={isOverdue ? { background: '#fef2f2' } : {}}>
-                                  <td className="text-muted">{new Date(bill.invoiceDate).toLocaleDateString('en-IN')}</td>
-                                  <td><span className="invoice-badge">{bill.invoiceNumber}</span></td>
-                                  <td><span className="type-badge">{(INVOICE_TYPES[bill.invoiceType || 'tax-invoice'])?.label}</span></td>
-                                  <td className="font-bold" style={{ textAlign: 'right' }}>{formatCurrency(bill.totalAmount)}</td>
-                                  <td>
-                                    <select className="status-select" value={isOverdue && status !== 'overdue' ? 'overdue' : status}
-                                      style={{ background: sc.bg, color: sc.color, borderColor: sc.color + '44', fontSize: '0.75rem', padding: '0.2rem 0.4rem', borderRadius: '4px', border: '1px solid', cursor: 'pointer', fontWeight: 600 }}
-                                      onClick={e => e.stopPropagation()}
-                                      onChange={e => changeStatus(bill, e.target.value)}>
-                                      {Object.entries(STATUS_COLORS).map(([key, val]) => (
-                                        <option key={key} value={key}>{val.label}</option>
-                                      ))}
-                                    </select>
-                                  </td>
-                                  <td>
-                                    <div className="table-actions">
+                                <TableRow key={bill.id} style={isOverdue ? { background: '#fef2f2' } : {}}>
+                                  <TableCell className="text-muted-foreground">{new Date(bill.invoiceDate).toLocaleDateString('en-IN')}</TableCell>
+                                  <TableCell><Badge variant="secondary">{bill.invoiceNumber}</Badge></TableCell>
+                                  <TableCell><Badge variant="outline">{(INVOICE_TYPES[bill.invoiceType || 'tax-invoice'])?.label}</Badge></TableCell>
+                                  <TableCell className="font-bold text-right">{formatCurrency(bill.totalAmount)}</TableCell>
+                                  <TableCell>
+                                    <Select value={isOverdue && status !== 'overdue' ? 'overdue' : status}
+                                      onValueChange={v => changeStatus(bill, v)}>
+                                      <SelectTrigger
+                                        className="h-auto w-auto gap-1 border px-2 py-0.5 text-xs font-semibold"
+                                        style={{ background: sc.bg, color: sc.color, borderColor: sc.color + '44' }}
+                                        onClick={e => e.stopPropagation()}>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {Object.entries(STATUS_COLORS).map(([key, val]) => (
+                                          <SelectItem key={key} value={key}>{val.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex gap-1">
                                       {bill.data && (
-                                        <button className="icon-btn icon-btn-blue" onClick={() => onEdit(bill)} title="Edit Invoice">
-                                          <Edit3 size={14} />
-                                        </button>
+                                        <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => onEdit(bill)} title="Edit Invoice">
+                                          <Edit3 className="size-4" />
+                                        </Button>
                                       )}
-                                      <button className="icon-btn icon-btn-blue" onClick={() => onDuplicate(bill)} title="Duplicate Invoice">
-                                        <Copy size={14} />
-                                      </button>
-                                      <button className="icon-btn icon-btn-green" onClick={() => shareWhatsApp(bill)} title="WhatsApp">
-                                        <MessageCircle size={14} />
-                                      </button>
-                                      <button className="icon-btn icon-btn-blue" onClick={() => shareEmail(bill)} title="Email">
-                                        <Mail size={14} />
-                                      </button>
-                                      <button className="icon-btn icon-btn-red" onClick={() => handleDeleteBill(bill.id)} title="Delete Invoice">
-                                        <Trash2 size={14} />
-                                      </button>
+                                      <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => onDuplicate(bill)} title="Duplicate Invoice">
+                                        <Copy className="size-4" />
+                                      </Button>
+                                      <Button variant="ghost" size="icon" className="size-7 text-green-600" onClick={() => shareWhatsApp(bill)} title="WhatsApp">
+                                        <MessageCircle className="size-4" />
+                                      </Button>
+                                      <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => shareEmail(bill)} title="Email">
+                                        <Mail className="size-4" />
+                                      </Button>
+                                      <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDeleteBill(bill.id)} title="Delete Invoice">
+                                        <Trash2 className="size-4" />
+                                      </Button>
                                     </div>
-                                  </td>
-                                </tr>
+                                  </TableCell>
+                                </TableRow>
                               );
                             })}
-                          </tbody>
-                        </table>
+                          </TableBody>
+                        </Table>
                       </div>
                     )}
                     <div className="client-actions-bar" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', padding: '0.75rem 1.5rem', borderTop: '1px solid var(--border)' }}>
                       {savedClient ? (
                         <>
-                          <button className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }} onClick={() => openEditClient(savedClient)}>
-                            <Edit3 size={13} /> Edit Client
-                          </button>
-                          <button className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem', color: '#dc2626', borderColor: '#fecaca' }} onClick={() => handleDeleteClient(savedClient.id)}>
-                            <Trash2 size={13} /> Delete Client
-                          </button>
+                          <Button variant="outline" size="sm" onClick={() => openEditClient(savedClient)}>
+                            <Edit3 className="size-4" /> Edit Client
+                          </Button>
+                          <Button variant="outline" size="sm" className="text-red-600" onClick={() => handleDeleteClient(savedClient.id)}>
+                            <Trash2 className="size-4" /> Delete Client
+                          </Button>
                         </>
                       ) : (
-                        <button className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }} onClick={() => openAddClient({ name: clientName })}>
-                          <Plus size={13} /> Save as Client
-                        </button>
+                        <Button variant="outline" size="sm" onClick={() => openAddClient({ name: clientName })}>
+                          <Plus className="size-4" /> Save as Client
+                        </Button>
                       )}
                     </div>
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>

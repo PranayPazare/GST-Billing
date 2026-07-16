@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { HelpCircle, X } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 /*
  * v1.10.22 — Per-view help button.
@@ -24,28 +26,25 @@ export default function HelpButton({ title, body, children, size = 18 }) {
 
   return (
     <>
-      <button type="button" className="icon-btn" title="How to use this section"
-        onClick={() => setOpen(true)}
-        style={{ color: 'var(--primary)' }}>
+      <Button type="button" variant="ghost" size="icon" className="size-7 text-primary"
+        title="How to use this section"
+        onClick={() => setOpen(true)}>
         <HelpCircle size={size} />
-      </button>
-      {open && (
-        <div className="modal-overlay" onClick={() => setOpen(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 560 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <h3 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <HelpCircle size={18} style={{ color: 'var(--primary)' }} /> {title}
-              </h3>
-              <button className="icon-btn" onClick={() => setOpen(false)} title="Close (Esc)"><X size={18} /></button>
-            </div>
-            <div style={{ fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--text)' }}>
-              {children ? children : (
-                <div style={{ whiteSpace: 'pre-wrap' }}>{body}</div>
-              )}
-            </div>
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-[560px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <HelpCircle className="size-4 text-primary" /> {title}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="text-sm leading-relaxed text-foreground">
+            {children ? children : (
+              <div className="whitespace-pre-wrap">{body}</div>
+            )}
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

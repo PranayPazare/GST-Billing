@@ -1,76 +1,23 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+// Compatibility shim: the whole app calls `toast(message, type)` and mounts
+// <ToastContainer/>. Both are preserved here, but now routed through shadcn's
+// sonner so there is ONE toast system app-wide. No call site had to change.
+import { toast as sonnerToast } from 'sonner';
+import { Toaster } from '@/components/ui/sonner';
 
-const ICONS = {
-  success: CheckCircle,
-  error: XCircle,
-  warning: AlertTriangle,
-  info: Info
-};
-
-const COLORS = {
-  success: { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', icon: '#10b981' },
-  error: { bg: '#fef2f2', border: '#fecaca', text: '#991b1b', icon: '#ef4444' },
-  warning: { bg: '#fffbeb', border: '#fde68a', text: '#92400e', icon: '#f59e0b' },
-  info: { bg: '#eff6ff', border: '#bfdbfe', text: '#1e40af', icon: '#3b82f6' }
-};
-
-let toastId = 0;
-let addToastFn = null;
-
+// Same signature as the old toast(): (message, 'success'|'error'|'warning'|'info', duration).
 export function toast(message, type = 'info', duration = 3500) {
-  if (addToastFn) {
-    addToastFn({ id: ++toastId, message, type, duration });
+  const opts = { duration };
+  switch (type) {
+    case 'success': return sonnerToast.success(message, opts);
+    case 'error':   return sonnerToast.error(message, opts);
+    case 'warning': return sonnerToast.warning(message, opts);
+    case 'info':
+    default:        return sonnerToast.info(message, opts);
   }
 }
 
+// Drop-in for the old <ToastContainer/> mount points in App.jsx. sonner
+// renders a single global stack, so rendering this more than once is safe.
 export default function ToastContainer() {
-  const [toasts, setToasts] = useState([]);
-
-  const addToast = useCallback((t) => {
-    // v1.9.15 — collapse duplicate consecutive toasts. Clicking the same
-    // preset three times used to stack three identical "Applied X" cards.
-    // Now: if an identical-message toast is already visible, refresh its
-    // timer instead of pushing a duplicate. Cap total on-screen at 4.
-    setToasts(prev => {
-      const dupe = prev.find(x => x.message === t.message && x.type === t.type);
-      if (dupe) return prev.map(x => x === dupe ? { ...x, id: t.id } : x);
-      const next = [...prev, t];
-      return next.length > 4 ? next.slice(-4) : next;
-    });
-    setTimeout(() => {
-      setToasts(prev => prev.filter(x => x.id !== t.id));
-    }, t.duration);
-  }, []);
-
-  useEffect(() => {
-    addToastFn = addToast;
-    return () => { addToastFn = null; };
-  }, [addToast]);
-
-  const dismiss = (id) => {
-    setToasts(prev => prev.filter(x => x.id !== id));
-  };
-
-  return (
-    <div className="toast-container">
-      {toasts.map(t => {
-        const Icon = ICONS[t.type] || ICONS.info;
-        const color = COLORS[t.type] || COLORS.info;
-        return (
-          <div key={t.id} className="toast-item" style={{
-            background: color.bg,
-            borderLeft: `4px solid ${color.icon}`,
-            color: color.text
-          }}>
-            <Icon size={18} style={{ color: color.icon, flexShrink: 0 }} />
-            <span className="toast-message">{t.message}</span>
-            <button className="toast-close" onClick={() => dismiss(t.id)}>
-              <X size={14} />
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <Toaster position="top-right" richColors closeButton />;
 }

@@ -3,6 +3,14 @@ import { RefreshCw, Plus, Edit3, Trash2, Play, Pause, X, Save } from 'lucide-rea
 import { getAllRecurring, saveRecurring, deleteRecurring, getAllClients, saveBill, getNextInvoiceNumber } from '../store';
 import { formatCurrency, INVOICE_TYPES } from '../utils';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const FREQUENCIES = [
   { value: 'weekly', label: 'Weekly' },
@@ -202,181 +210,191 @@ export default function RecurringInvoices() {
 
   return (
     <div className="dashboard-container">
-      <div className="page-header">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="page-title">Recurring Invoices</h1>
-          <p className="page-subtitle">Auto-generate invoices for retainer clients</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Recurring Invoices</h1>
+          <p className="text-sm text-muted-foreground">Auto-generate invoices for retainer clients</p>
         </div>
-        <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> New Template</button>
+        <Button onClick={openAdd}><Plus className="size-4" /> New Template</Button>
       </div>
 
       {/* Due Now Alert */}
       {dueTemplates.length > 0 && (
-        <div className="glass-panel p-4 mb-6" style={{ borderLeft: '4px solid #f59e0b', background: '#fffbeb' }}>
-          <h4 style={{ marginBottom: '0.5rem', color: '#92400e' }}>{dueTemplates.length} invoice{dueTemplates.length > 1 ? 's' : ''} due for generation</h4>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {dueTemplates.map(tpl => (
-              <button key={tpl.id} className="btn btn-primary" style={{ fontSize: '0.8rem', padding: '0.4rem 0.75rem' }}
-                onClick={() => generateNow(tpl)}>
-                <Play size={14} /> {tpl.clientName} — {FREQUENCIES.find(f => f.value === tpl.frequency)?.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Card className="mb-6 border-l-4 border-l-amber-500 bg-amber-50 dark:bg-amber-950/30">
+          <CardContent className="py-4">
+            <h4 className="mb-2 font-semibold text-amber-800 dark:text-amber-300">{dueTemplates.length} invoice{dueTemplates.length > 1 ? 's' : ''} due for generation</h4>
+            <div className="flex flex-wrap gap-2">
+              {dueTemplates.map(tpl => (
+                <Button key={tpl.id} size="sm" onClick={() => generateNow(tpl)}>
+                  <Play className="size-4" /> {tpl.clientName} — {FREQUENCIES.find(f => f.value === tpl.frequency)?.label}
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Add/Edit Modal */}
-      {showForm && (
-        <div className="modal-overlay" onClick={closeForm}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '680px', maxHeight: '90vh' }}>
-            <h3 className="section-title">{editingId ? 'Edit Template' : 'New Recurring Invoice'}</h3>
+      <Dialog open={showForm} onOpenChange={o => { if (!o) closeForm(); }}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingId ? 'Edit Template' : 'New Recurring Invoice'}</DialogTitle>
+          </DialogHeader>
 
-            {/* Client picker */}
-            {!editingId && clients.length > 0 && !form.clientName && (
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="form-label">Quick Select Client</label>
-                <div className="client-picker">
-                  {clients.map(cli => (
-                    <button key={cli.id} className="client-picker-item" onClick={() => selectClient(cli)}>
-                      <strong>{cli.name}</strong>
-                      <span>{cli.state}{cli.gstin ? ` | ${cli.gstin}` : ''}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-group">
-                <label className="form-label">Client Name *</label>
-                <input type="text" className="form-input" value={form.clientName} onChange={e => updateField('clientName', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Client GSTIN</label>
-                <input type="text" className="form-input" value={form.clientGstin} onChange={e => updateField('clientGstin', e.target.value)} maxLength={15} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Frequency</label>
-                <select className="form-input" value={form.frequency} onChange={e => updateField('frequency', e.target.value)}>
-                  {FREQUENCIES.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Next Due Date</label>
-                <input type="date" className="form-input" value={form.nextDate} onChange={e => updateField('nextDate', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Invoice Type</label>
-                <select className="form-input" value={form.invoiceType} onChange={e => updateField('invoiceType', e.target.value)}>
-                  {Object.entries(INVOICE_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                </select>
+          {/* Client picker */}
+          {!editingId && clients.length > 0 && !form.clientName && (
+            <div className="mb-2">
+              <Label className="mb-1.5 block">Quick Select Client</Label>
+              <div className="client-picker">
+                {clients.map(cli => (
+                  <button key={cli.id} className="client-picker-item" onClick={() => selectClient(cli)}>
+                    <strong>{cli.name}</strong>
+                    <span>{cli.state}{cli.gstin ? ` | ${cli.gstin}` : ''}</span>
+                  </button>
+                ))}
               </div>
             </div>
+          )}
 
-            {/* Line Items */}
-            <h4 style={{ marginTop: '1rem', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 600 }}>Line Items</h4>
-            {form.items.map((item, idx) => (
-              <div key={idx} className="line-item-row" style={{ alignItems: 'flex-end' }}>
-                <div className="line-item-field" style={{ flex: 2 }}>
-                  <label className="form-label">Description</label>
-                  <input type="text" className="form-input" value={item.name} onChange={e => updateItem(idx, 'name', e.target.value)} />
-                </div>
-                <div className="line-item-field" style={{ width: 80 }}>
-                  <label className="form-label">Qty</label>
-                  <input type="number" className="form-input" value={item.quantity} onChange={e => updateItem(idx, 'quantity', e.target.value)} min="1" />
-                </div>
-                <div className="line-item-field" style={{ width: 100 }}>
-                  <label className="form-label">Rate</label>
-                  <input type="number" className="form-input" value={item.rate} onChange={e => updateItem(idx, 'rate', e.target.value)} min="0" />
-                </div>
-                <div className="line-item-field" style={{ width: 70 }}>
-                  <label className="form-label">GST%</label>
-                  <input type="number" className="form-input" value={item.taxPercent} onChange={e => updateItem(idx, 'taxPercent', e.target.value)} min="0" />
-                </div>
-                <div className="line-item-delete">
-                  {form.items.length > 1 && (
-                    <button className="icon-btn icon-btn-red" onClick={() => removeItem(idx)}><X size={14} /></button>
-                  )}
-                </div>
-              </div>
-            ))}
-            <button className="btn btn-secondary" onClick={addItem} style={{ fontSize: '0.8rem', marginBottom: '1rem' }}>
-              <Plus size={14} /> Add Item
-            </button>
-
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label className="mb-1.5 block">Client Name *</Label>
+              <Input type="text" value={form.clientName} onChange={e => updateField('clientName', e.target.value)} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Client GSTIN</Label>
+              <Input type="text" value={form.clientGstin} onChange={e => updateField('clientGstin', e.target.value)} maxLength={15} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Frequency</Label>
+              <Select value={form.frequency} onValueChange={v => updateField('frequency', v)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {FREQUENCIES.map(f => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Next Due Date</Label>
+              <Input type="date" value={form.nextDate} onChange={e => updateField('nextDate', e.target.value)} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Invoice Type</Label>
+              <Select value={form.invoiceType} onValueChange={v => updateField('invoiceType', v)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(INVOICE_TYPES).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
-        </div>
-      )}
+
+          {/* Line Items */}
+          <h4 className="mt-2 mb-1 text-sm font-semibold">Line Items</h4>
+          {form.items.map((item, idx) => (
+            <div key={idx} className="flex flex-wrap items-end gap-2">
+              <div className="flex-[2] min-w-40">
+                <Label className="mb-1.5 block">Description</Label>
+                <Input type="text" value={item.name} onChange={e => updateItem(idx, 'name', e.target.value)} />
+              </div>
+              <div className="w-20">
+                <Label className="mb-1.5 block">Qty</Label>
+                <Input type="number" value={item.quantity} onChange={e => updateItem(idx, 'quantity', e.target.value)} min="1" />
+              </div>
+              <div className="w-24">
+                <Label className="mb-1.5 block">Rate</Label>
+                <Input type="number" value={item.rate} onChange={e => updateItem(idx, 'rate', e.target.value)} min="0" />
+              </div>
+              <div className="w-20">
+                <Label className="mb-1.5 block">GST%</Label>
+                <Input type="number" value={item.taxPercent} onChange={e => updateItem(idx, 'taxPercent', e.target.value)} min="0" />
+              </div>
+              <div>
+                {form.items.length > 1 && (
+                  <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => removeItem(idx)}><X className="size-4" /></Button>
+                )}
+              </div>
+            </div>
+          ))}
+          <Button variant="outline" size="sm" onClick={addItem} className="mb-2 self-start">
+            <Plus className="size-4" /> Add Item
+          </Button>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={closeForm}>Cancel</Button>
+            <Button onClick={handleSave}><Save className="size-4" /> {editingId ? 'Update' : 'Save'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Templates List */}
-      <div className="glass-panel">
-        <div className="table-header"><h3>Recurring Templates</h3></div>
-        {templates.length === 0 ? (
-          <div className="empty-state">
-            <RefreshCw size={48} />
-            <p>No recurring invoices set up yet.</p>
-            <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Create Template</button>
-          </div>
-        ) : (
-          <div className="table-scroll">
-            <table className="data-table" style={{ minWidth: '700px' }}>
-              <thead>
-                <tr>
-                  <th>Client</th>
-                  <th>Frequency</th>
-                  <th>Type</th>
-                  <th style={{ textAlign: 'right' }}>Amount</th>
-                  <th>Next Due</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {templates.map(tpl => {
-                  const total = (tpl.items || []).reduce((s, i) => {
-                    const base = (parseFloat(i.quantity) || 1) * (parseFloat(i.rate) || 0) - (parseFloat(i.discount) || 0);
-                    return s + base + (base * (parseFloat(i.taxPercent) || 0) / 100);
-                  }, 0);
-                  const isDue = tpl.active !== false && tpl.nextDate && tpl.nextDate <= new Date().toISOString().split('T')[0];
-                  return (
-                    <tr key={tpl.id} style={isDue ? { background: '#fffbeb' } : {}}>
-                      <td className="font-medium">{tpl.clientName}</td>
-                      <td><span className="type-badge">{FREQUENCIES.find(f => f.value === tpl.frequency)?.label}</span></td>
-                      <td className="text-muted">{INVOICE_TYPES[tpl.invoiceType || 'tax-invoice']?.label}</td>
-                      <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(total)}</td>
-                      <td className={isDue ? 'font-bold' : 'text-muted'} style={isDue ? { color: '#d97706' } : {}}>
-                        {tpl.nextDate ? new Date(tpl.nextDate).toLocaleDateString('en-IN') : '-'}
-                      </td>
-                      <td>
-                        <span className="status-badge" style={{
-                          background: tpl.active !== false ? '#ecfdf5' : '#f3f4f6',
-                          color: tpl.active !== false ? '#059669' : '#6b7280',
-                        }}>
-                          {tpl.active !== false ? 'Active' : 'Paused'}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="table-actions">
-                          <button className="icon-btn icon-btn-green" onClick={() => generateNow(tpl)} title="Generate Now"><Play size={15} /></button>
-                          <button className="icon-btn icon-btn-blue" onClick={() => toggleActive(tpl)} title={tpl.active !== false ? 'Pause' : 'Activate'}>
-                            {tpl.active !== false ? <Pause size={15} /> : <Play size={15} />}
-                          </button>
-                          <button className="icon-btn icon-btn-blue" onClick={() => openEdit(tpl)} title="Edit"><Edit3 size={15} /></button>
-                          <button className="icon-btn icon-btn-red" onClick={() => handleDelete(tpl.id)} title="Delete"><Trash2 size={15} /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Recurring Templates</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {templates.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+              <RefreshCw className="size-12" />
+              <p>No recurring invoices set up yet.</p>
+              <Button onClick={openAdd}><Plus className="size-4" /> Create Template</Button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table className="min-w-[700px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Client</TableHead>
+                    <TableHead>Frequency</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Next Due</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {templates.map(tpl => {
+                    const total = (tpl.items || []).reduce((s, i) => {
+                      const base = (parseFloat(i.quantity) || 1) * (parseFloat(i.rate) || 0) - (parseFloat(i.discount) || 0);
+                      return s + base + (base * (parseFloat(i.taxPercent) || 0) / 100);
+                    }, 0);
+                    const isDue = tpl.active !== false && tpl.nextDate && tpl.nextDate <= new Date().toISOString().split('T')[0];
+                    return (
+                      <TableRow key={tpl.id} className={isDue ? 'bg-amber-50 dark:bg-amber-950/30' : ''}>
+                        <TableCell className="font-medium">{tpl.clientName}</TableCell>
+                        <TableCell><Badge variant="secondary">{FREQUENCIES.find(f => f.value === tpl.frequency)?.label}</Badge></TableCell>
+                        <TableCell className="text-muted-foreground">{INVOICE_TYPES[tpl.invoiceType || 'tax-invoice']?.label}</TableCell>
+                        <TableCell className="text-right font-bold">{formatCurrency(total)}</TableCell>
+                        <TableCell className={isDue ? 'font-bold text-amber-600' : 'text-muted-foreground'}>
+                          {tpl.nextDate ? new Date(tpl.nextDate).toLocaleDateString('en-IN') : '-'}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className={tpl.active !== false
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                            : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}>
+                            {tpl.active !== false ? 'Active' : 'Paused'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button variant="ghost" size="icon" className="size-7 text-green-600" onClick={() => generateNow(tpl)} title="Generate Now"><Play className="size-4" /></Button>
+                            <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => toggleActive(tpl)} title={tpl.active !== false ? 'Pause' : 'Activate'}>
+                              {tpl.active !== false ? <Pause className="size-4" /> : <Play className="size-4" />}
+                            </Button>
+                            <Button variant="ghost" size="icon" className="size-7 text-blue-600" onClick={() => openEdit(tpl)} title="Edit"><Edit3 className="size-4" /></Button>
+                            <Button variant="ghost" size="icon" className="size-7 text-red-600" onClick={() => handleDelete(tpl.id)} title="Delete"><Trash2 className="size-4" /></Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

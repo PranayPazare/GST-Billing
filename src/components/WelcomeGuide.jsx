@@ -3,6 +3,11 @@ import { Building2, FileText, BarChart3, Shield, ChevronRight, ChevronLeft, Chec
 import { saveProfile, setRegionMode } from '../store';
 import { getStatesForCountry, getCountryConfig, detectCountryFromBrowser, createEmptyAccount } from '../utils';
 import { toast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const STEPS = [
   { id: 'welcome', title: 'Welcome', icon: FileText },
@@ -169,33 +174,35 @@ export default function WelcomeGuide({ onComplete }) {
 
               <div style={{ display: 'grid', gap: '1rem' }}>
                 <div className="form-group">
-                  <label className="form-label">Business Name *</label>
-                  <input type="text" name="businessName" className="form-input" value={profile.businessName} onChange={handleChange}
+                  <Label className="mb-1.5 block">Business Name *</Label>
+                  <Input type="text" name="businessName" value={profile.businessName} onChange={handleChange}
                     placeholder="e.g. Sharma Consultants Pvt. Ltd." />
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Address</label>
-                  <textarea name="address" className="form-input" rows={2} value={profile.address} onChange={handleChange}
+                  <Label className="mb-1.5 block">Address</Label>
+                  <Textarea name="address" rows={2} value={profile.address} onChange={handleChange}
                     placeholder="e.g. 42, MG Road, Sector 15, Gurugram 122001" />
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
-                    <label className="form-label">{cc.stateLabel}</label>
+                    <Label className="mb-1.5 block">{cc.stateLabel}</Label>
                     {stateOptions.length > 0 ? (
-                      <select name="state" className="form-input" value={profile.state} onChange={handleChange}>
-                        <option value="">Select {cc.stateLabel.toLowerCase()}</option>
-                        {stateOptions.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
+                      <Select value={profile.state || undefined} onValueChange={v => setProfile(p => ({ ...p, state: v }))}>
+                        <SelectTrigger className="w-full"><SelectValue placeholder={`Select ${cc.stateLabel.toLowerCase()}`} /></SelectTrigger>
+                        <SelectContent>
+                          {stateOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     ) : (
-                      <input type="text" name="state" className="form-input" value={profile.state} onChange={handleChange} placeholder={cc.stateLabel} />
+                      <Input type="text" name="state" value={profile.state} onChange={handleChange} placeholder={cc.stateLabel} />
                     )}
                     {profile.country === 'India' && <span className="field-hint">Needed for auto CGST/SGST vs IGST</span>}
                   </div>
                   <div className="form-group">
-                    <label className="form-label">{cc.taxIdLabel}</label>
-                    <input type="text" name="gstin" className="form-input" value={profile.gstin} onChange={handleChange}
+                    <Label className="mb-1.5 block">{cc.taxIdLabel}</Label>
+                    <Input type="text" name="gstin" value={profile.gstin} onChange={handleChange}
                       placeholder={cc.taxIdPlaceholder} maxLength={20} style={{ textTransform: 'uppercase' }} />
                     <span className="field-hint">Leave blank if not registered for tax</span>
                   </div>
@@ -203,20 +210,20 @@ export default function WelcomeGuide({ onComplete }) {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
-                    <label className="form-label">PAN</label>
-                    <input type="text" name="pan" className="form-input" value={profile.pan} onChange={handleChange}
+                    <Label className="mb-1.5 block">PAN</Label>
+                    <Input type="text" name="pan" value={profile.pan} onChange={handleChange}
                       placeholder="AAAAA1234A" maxLength={10} style={{ textTransform: 'uppercase' }} />
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Phone</label>
-                    <input type="text" name="phone" className="form-input" value={profile.phone} onChange={handleChange}
+                    <Label className="mb-1.5 block">Phone</Label>
+                    <Input type="text" name="phone" value={profile.phone} onChange={handleChange}
                       placeholder="+91 98765 43210" />
                   </div>
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Email</label>
-                  <input type="email" name="email" className="form-input" value={profile.email} onChange={handleChange}
+                  <Label className="mb-1.5 block">Email</Label>
+                  <Input type="email" name="email" value={profile.email} onChange={handleChange}
                     placeholder="billing@yourbusiness.com" />
                 </div>
               </div>
@@ -234,26 +241,26 @@ export default function WelcomeGuide({ onComplete }) {
               <div style={{ display: 'grid', gap: '1rem' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
-                    <label className="form-label">Bank Name</label>
-                    <input type="text" name="bankName" className="form-input" value={profile.bankName} onChange={handleChange}
+                    <Label className="mb-1.5 block">Bank Name</Label>
+                    <Input type="text" name="bankName" value={profile.bankName} onChange={handleChange}
                       placeholder="e.g. HDFC Bank" />
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Account Number</label>
-                    <input type="text" name="accountNumber" className="form-input" value={profile.accountNumber} onChange={handleChange}
+                    <Label className="mb-1.5 block">Account Number</Label>
+                    <Input type="text" name="accountNumber" value={profile.accountNumber} onChange={handleChange}
                       placeholder="e.g. 12345678901234" />
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
-                    <label className="form-label">IFSC Code</label>
-                    <input type="text" name="ifsc" className="form-input" value={profile.ifsc} onChange={handleChange}
+                    <Label className="mb-1.5 block">IFSC Code</Label>
+                    <Input type="text" name="ifsc" value={profile.ifsc} onChange={handleChange}
                       placeholder="e.g. HDFC0001234" style={{ textTransform: 'uppercase' }} />
                   </div>
                   <div className="form-group">
-                    <label className="form-label">UPI ID</label>
-                    <input type="text" name="upiId" className="form-input" value={profile.upiId} onChange={handleChange}
+                    <Label className="mb-1.5 block">UPI ID</Label>
+                    <Input type="text" name="upiId" value={profile.upiId} onChange={handleChange}
                       placeholder="e.g. business@upi" />
                     <span className="field-hint">Auto-generates QR code on invoices</span>
                   </div>
@@ -261,20 +268,18 @@ export default function WelcomeGuide({ onComplete }) {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
-                    <label className="form-label">Business Logo</label>
-                    <button type="button" className="btn btn-secondary" onClick={() => handleFileUpload('logo')}
-                      style={{ width: '100%', justifyContent: 'center' }}>
-                      <Image size={16} /> {profile.logo ? 'Change Logo' : 'Upload Logo'}
-                    </button>
+                    <Label className="mb-1.5 block">Business Logo</Label>
+                    <Button type="button" variant="outline" onClick={() => handleFileUpload('logo')} className="w-full">
+                      <Image className="size-4" /> {profile.logo ? 'Change Logo' : 'Upload Logo'}
+                    </Button>
                     {profile.logo && <img src={profile.logo} alt="Logo" style={{ height: '40px', marginTop: '0.5rem', objectFit: 'contain' }} />}
                     <span className="field-hint">PNG/JPG, max 500KB</span>
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Digital Signature</label>
-                    <button type="button" className="btn btn-secondary" onClick={() => handleFileUpload('signature')}
-                      style={{ width: '100%', justifyContent: 'center' }}>
-                      <PenTool size={16} /> {profile.signature ? 'Change Signature' : 'Upload Signature'}
-                    </button>
+                    <Label className="mb-1.5 block">Digital Signature</Label>
+                    <Button type="button" variant="outline" onClick={() => handleFileUpload('signature')} className="w-full">
+                      <PenTool className="size-4" /> {profile.signature ? 'Change Signature' : 'Upload Signature'}
+                    </Button>
                     {profile.signature && <img src={profile.signature} alt="Signature" style={{ height: '40px', marginTop: '0.5rem', objectFit: 'contain' }} />}
                     <span className="field-hint">PNG/JPG, max 500KB</span>
                   </div>
@@ -325,32 +330,32 @@ export default function WelcomeGuide({ onComplete }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)' }}>
             <div>
               {step === 0 && (
-                <button className="btn btn-secondary" onClick={handleSkip} style={{ fontSize: '0.85rem' }}>
+                <Button variant="outline" onClick={handleSkip}>
                   Skip Setup
-                </button>
+                </Button>
               )}
               {step > 0 && step < 3 && (
-                <button className="btn btn-secondary" onClick={() => setStep(step - 1)}>
-                  <ChevronLeft size={16} /> Back
-                </button>
+                <Button variant="outline" onClick={() => setStep(step - 1)}>
+                  <ChevronLeft className="size-4" /> Back
+                </Button>
               )}
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               {step < 3 && (
-                <button className="btn btn-primary" onClick={() => setStep(step + 1)} disabled={!canProceed()}>
-                  {step === 0 ? 'Get Started' : 'Next'} <ChevronRight size={16} />
-                </button>
+                <Button onClick={() => setStep(step + 1)} disabled={!canProceed()}>
+                  {step === 0 ? 'Get Started' : 'Next'} <ChevronRight className="size-4" />
+                </Button>
               )}
               {step === 2 && (
-                <button className="btn btn-secondary" onClick={() => setStep(3)} style={{ fontSize: '0.85rem' }}>
+                <Button variant="outline" onClick={() => setStep(3)}>
                   Skip, I'll add later
-                </button>
+                </Button>
               )}
               {step === 3 && (
-                <button className="btn btn-primary" onClick={handleFinish} disabled={saving}>
-                  {saving ? 'Saving...' : 'Start Billing'} <ArrowRight size={16} />
-                </button>
+                <Button onClick={handleFinish} disabled={saving}>
+                  {saving ? 'Saving...' : 'Start Billing'} <ArrowRight className="size-4" />
+                </Button>
               )}
             </div>
           </div>

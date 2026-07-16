@@ -1,3 +1,13 @@
+/* ── Tailwind v4 + shadcn/ui foundation (added for the shadcn migration) ──
+   Imports must lead the file. The dark variant is bound to this app's
+   existing [data-theme="dark"] toggle (set on <html> by App.jsx), NOT the
+   shadcn-default `.dark` class, so light/dark stays in sync app-wide.
+   shadcn design tokens are appended at the END of this file and are tuned
+   to mirror the app's own palette so converted + legacy screens match. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is([data-theme="dark"] *));
+
 /* v1.10.2 — Removed render-blocking `@import url(https://fonts.googleapis.com/...)`.
    Two problems it caused:
    1. First-ever offline load (fresh install, never online) blocked the
@@ -13,20 +23,20 @@
    immediately. */
 
 :root {
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-light: rgba(37, 99, 235, 0.08);
-  --bg: #f0f2f5;
-  --bg-primary: #f0f2f5;
-  --bg-secondary: #f8fafc;       /* card / inset surface — light grey on light, dark slate on dark */
-  --bg-tertiary: #f1f5f9;        /* hover / selected inset */
+  --primary: #2E5B3C;
+  --primary-hover: #24482F;
+  --primary-light: rgba(46, 91, 60, 0.08);
+  --bg: #F1F6F2;
+  --bg-primary: #F1F6F2;
+  --bg-secondary: #F6FAF7;       /* card / inset surface — light grey on light, dark slate on dark */
+  --bg-tertiary: #E7F0EA;        /* hover / selected inset */
   --card-bg: rgba(255, 255, 255, 0.92);
-  --text: #111827;
-  --text-primary: #111827;       /* alias used by newer components */
-  --text-secondary: #6b7280;
-  --text-muted: #9ca3af;
-  --border: rgba(229, 231, 235, 0.8);
-  --border-color: #e2e8f0;       /* solid border alias for inline styles */
+  --text: #16261C;
+  --text-primary: #16261C;       /* alias used by newer components */
+  --text-secondary: #5E7A66;
+  --text-muted: #83998B;
+  --border: rgba(200, 224, 208, 0.8);
+  --border-color: #D6E5DA;       /* solid border alias for inline styles */
   --note-bg: #fefce8;            /* yellow callout */
   --note-border: #fde68a;
   --note-text: #78350f;
@@ -41,7 +51,7 @@
   --success-light: rgba(5, 150, 105, 0.08);
   --danger: #dc2626;
   --danger-light: rgba(220, 38, 38, 0.08);
-  --purple: #7c3aed;
+  --purple: #4B7F52;
   --purple-light: rgba(124, 58, 237, 0.08);
   --radius: 10px;
   --radius-lg: 14px;
@@ -49,20 +59,20 @@
 
 /* Dark Mode */
 [data-theme="dark"] {
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --primary-light: rgba(59, 130, 246, 0.12);
-  --bg: #0f172a;
-  --bg-primary: #0f172a;
-  --bg-secondary: #1e293b;       /* card / inset surface in dark mode */
-  --bg-tertiary: #334155;
+  --primary: #4B7F52;
+  --primary-hover: #2E5B3C;
+  --primary-light: rgba(75, 127, 82, 0.12);
+  --bg: #0E1C13;
+  --bg-primary: #0E1C13;
+  --bg-secondary: #17301F;       /* card / inset surface in dark mode */
+  --bg-tertiary: #2C4B36;
   --card-bg: rgba(30, 41, 59, 0.92);
-  --text: #f1f5f9;
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text: #E7F0EA;
+  --text-primary: #E7F0EA;
+  --text-secondary: #9CB6A3;
+  --text-muted: #728C79;
   --border: rgba(51, 65, 85, 0.8);
-  --border-color: #334155;
+  --border-color: #2C4B36;
   --note-bg: rgba(202, 138, 4, 0.12);
   --note-border: rgba(202, 138, 4, 0.4);
   --note-text: #fde68a;
@@ -77,43 +87,43 @@
   --success-light: rgba(52, 211, 153, 0.12);
   --danger: #f87171;
   --danger-light: rgba(248, 113, 113, 0.12);
-  --purple: #a78bfa;
+  --purple: #6B9A6D;
   --purple-light: rgba(167, 139, 250, 0.12);
 }
-[data-theme="dark"] .form-input { background-color: #1e293b; border-color: #334155; color: #f1f5f9; }
-[data-theme="dark"] .form-input::placeholder { color: #64748b; }
-[data-theme="dark"] .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+[data-theme="dark"] .form-input { background-color: #17301F; border-color: #2C4B36; color: #E7F0EA; }
+[data-theme="dark"] .form-input::placeholder { color: #728C79; }
+[data-theme="dark"] .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(75,127,82,0.2); }
 [data-theme="dark"] select.form-input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E"); }
-[data-theme="dark"] .btn-secondary { background: #1e293b; color: #f1f5f9; border-color: #334155; }
-[data-theme="dark"] .btn-secondary:hover:not(:disabled) { background: #334155; border-color: #475569; }
-[data-theme="dark"] .modal-content { background: #1e293b; }
-[data-theme="dark"] .data-table th { background: rgba(30,41,59,0.5); color: #94a3b8; }
+[data-theme="dark"] .btn-secondary { background: #17301F; color: #E7F0EA; border-color: #2C4B36; }
+[data-theme="dark"] .btn-secondary:hover:not(:disabled) { background: #2C4B36; border-color: #475569; }
+[data-theme="dark"] .modal-content { background: #17301F; }
+[data-theme="dark"] .data-table th { background: rgba(30,41,59,0.5); color: #9CB6A3; }
 [data-theme="dark"] .data-table tr:hover td { background: rgba(30,41,59,0.5); }
 .row-overdue td { background: #fef2f2; }
-[data-theme="dark"] .row-overdue td { background: rgba(220,38,38,0.12) !important; color: #f1f5f9; }
+[data-theme="dark"] .row-overdue td { background: rgba(220,38,38,0.12) !important; color: #E7F0EA; }
 .row-warning td { background: #fffbeb; }
-[data-theme="dark"] .row-warning td { background: rgba(217,119,6,0.1) !important; color: #f1f5f9; }
-[data-theme="dark"] .search-input, [data-theme="dark"] .filter-select, [data-theme="dark"] .filter-date { background-color: #1e293b; border-color: #334155; color: #f1f5f9; }
-[data-theme="dark"] .template-editor, [data-theme="dark"] .template-card { background: #1e293b; border-color: #334155; }
-[data-theme="dark"] .quick-templates-section { background: rgba(59,130,246,0.08); border-color: #334155; }
-[data-theme="dark"] .quick-template-btn { background: #0f172a; border-color: #3b82f6; color: #60a5fa; }
-[data-theme="dark"] .quick-template-btn:hover { background: #3b82f6; color: white; }
-[data-theme="dark"] .client-card-header:hover, [data-theme="dark"] .payment-history, [data-theme="dark"] .upload-preview { background: #1e293b; }
-[data-theme="dark"] .payment-row, [data-theme="dark"] .upload-area { border-color: #334155; }
-[data-theme="dark"] .type-badge { background: #334155; color: #94a3b8; }
-[data-theme="dark"] .product-suggestions, [data-theme="dark"] .client-picker, [data-theme="dark"] .client-suggestions { background: #1e293b; border-color: #334155; }
-[data-theme="dark"] .product-suggestion-item, [data-theme="dark"] .client-picker-item, [data-theme="dark"] .client-suggestion-item { border-color: #334155; }
-[data-theme="dark"] .product-suggestion-item:hover { background: #334155; }
-[data-theme="dark"] .client-picker-item, [data-theme="dark"] .client-suggestion-item { background: #0f172a; }
-[data-theme="dark"] .client-picker-item:hover, [data-theme="dark"] .client-suggestion-item:hover { background: rgba(59,130,246,0.12); }
-[data-theme="dark"] .client-suggestion-save { border-color: #3b82f6; color: #60a5fa; }
-[data-theme="dark"] .client-suggestion-save:hover { background: rgba(59,130,246,0.12); }
-[data-theme="dark"] .btn-client-edit { background: rgba(59,130,246,0.12); border-color: #3b82f6; color: #60a5fa; }
-[data-theme="dark"] .btn-client-edit:hover { background: #3b82f6; color: white; }
-[data-theme="dark"] .client-suggestion-edit { background: #0f172a; border-color: #334155; color: #64748b; }
-[data-theme="dark"] .client-suggestion-edit:hover { background: rgba(59,130,246,0.12); color: #60a5fa; }
-[data-theme="dark"] .extra-section-editor { background: rgba(59,130,246,0.08); border-color: #334155; }
-[data-theme="dark"] .client-actions-bar { background: #1e293b; border-color: #334155; }
+[data-theme="dark"] .row-warning td { background: rgba(217,119,6,0.1) !important; color: #E7F0EA; }
+[data-theme="dark"] .search-input, [data-theme="dark"] .filter-select, [data-theme="dark"] .filter-date { background-color: #17301F; border-color: #2C4B36; color: #E7F0EA; }
+[data-theme="dark"] .template-editor, [data-theme="dark"] .template-card { background: #17301F; border-color: #2C4B36; }
+[data-theme="dark"] .quick-templates-section { background: rgba(75,127,82,0.08); border-color: #2C4B36; }
+[data-theme="dark"] .quick-template-btn { background: #0E1C13; border-color: #4B7F52; color: #6B9A6D; }
+[data-theme="dark"] .quick-template-btn:hover { background: #4B7F52; color: white; }
+[data-theme="dark"] .client-card-header:hover, [data-theme="dark"] .payment-history, [data-theme="dark"] .upload-preview { background: #17301F; }
+[data-theme="dark"] .payment-row, [data-theme="dark"] .upload-area { border-color: #2C4B36; }
+[data-theme="dark"] .type-badge { background: #2C4B36; color: #9CB6A3; }
+[data-theme="dark"] .product-suggestions, [data-theme="dark"] .client-picker, [data-theme="dark"] .client-suggestions { background: #17301F; border-color: #2C4B36; }
+[data-theme="dark"] .product-suggestion-item, [data-theme="dark"] .client-picker-item, [data-theme="dark"] .client-suggestion-item { border-color: #2C4B36; }
+[data-theme="dark"] .product-suggestion-item:hover { background: #2C4B36; }
+[data-theme="dark"] .client-picker-item, [data-theme="dark"] .client-suggestion-item { background: #0E1C13; }
+[data-theme="dark"] .client-picker-item:hover, [data-theme="dark"] .client-suggestion-item:hover { background: rgba(75,127,82,0.12); }
+[data-theme="dark"] .client-suggestion-save { border-color: #4B7F52; color: #6B9A6D; }
+[data-theme="dark"] .client-suggestion-save:hover { background: rgba(75,127,82,0.12); }
+[data-theme="dark"] .btn-client-edit { background: rgba(75,127,82,0.12); border-color: #4B7F52; color: #6B9A6D; }
+[data-theme="dark"] .btn-client-edit:hover { background: #4B7F52; color: white; }
+[data-theme="dark"] .client-suggestion-edit { background: #0E1C13; border-color: #2C4B36; color: #728C79; }
+[data-theme="dark"] .client-suggestion-edit:hover { background: rgba(75,127,82,0.12); color: #6B9A6D; }
+[data-theme="dark"] .extra-section-editor { background: rgba(75,127,82,0.08); border-color: #2C4B36; }
+[data-theme="dark"] .client-actions-bar { background: #17301F; border-color: #2C4B36; }
 /* Force invoice preview to always be light (PDF output) */
 [data-theme="dark"] .invoice-preview-container,
 [data-theme="dark"] .invoice-preview-container * {
@@ -125,50 +135,50 @@
 }
 [data-theme="dark"] .inv-header,
 [data-theme="dark"] .inv-title,
-[data-theme="dark"] .inv-business-name { color: #0f172a !important; }
-[data-theme="dark"] .inv-meta-label { color: #94a3b8 !important; }
-[data-theme="dark"] .inv-meta-value { color: #1e293b !important; }
+[data-theme="dark"] .inv-business-name { color: #0E1C13 !important; }
+[data-theme="dark"] .inv-meta-label { color: #9CB6A3 !important; }
+[data-theme="dark"] .inv-meta-value { color: #17301F !important; }
 [data-theme="dark"] .inv-business-details,
-[data-theme="dark"] .inv-business-details p { color: #64748b !important; }
-[data-theme="dark"] .inv-business-details strong { color: #334155 !important; }
-[data-theme="dark"] .inv-parties { background: #f8fafc !important; border-color: #e2e8f0 !important; }
-[data-theme="dark"] .inv-section-label { color: #94a3b8 !important; }
-[data-theme="dark"] .inv-party-name { color: #0f172a !important; }
+[data-theme="dark"] .inv-business-details p { color: #728C79 !important; }
+[data-theme="dark"] .inv-business-details strong { color: #2C4B36 !important; }
+[data-theme="dark"] .inv-parties { background: #F6FAF7 !important; border-color: #D6E5DA !important; }
+[data-theme="dark"] .inv-section-label { color: #9CB6A3 !important; }
+[data-theme="dark"] .inv-party-name { color: #0E1C13 !important; }
 [data-theme="dark"] .inv-party-details,
-[data-theme="dark"] .inv-party-details p { color: #64748b !important; }
-[data-theme="dark"] .inv-party-details strong { color: #334155 !important; }
-[data-theme="dark"] .inv-th { color: #64748b !important; border-color: #e2e8f0 !important; }
-[data-theme="dark"] .inv-td { color: #1a1a2e !important; border-color: #f1f5f9 !important; }
-[data-theme="dark"] .inv-td-name { color: #1e293b !important; }
-[data-theme="dark"] .inv-td-muted { color: #94a3b8 !important; }
-[data-theme="dark"] .inv-td-amount { color: #0f172a !important; }
-[data-theme="dark"] .inv-total-row:not(.inv-total-modern) { color: #64748b !important; }
-[data-theme="dark"] .inv-total-row:not(.inv-total-modern) span:last-child { color: #1e293b !important; }
-[data-theme="dark"] .inv-total-final:not(.inv-total-modern) span:first-child { color: #0f172a !important; }
-[data-theme="dark"] .inv-total-final:not(.inv-total-modern) span:last-child { color: #1e40af !important; }
-[data-theme="dark"] .inv-total-final:not(.inv-total-modern) { border-color: #1e293b !important; }
+[data-theme="dark"] .inv-party-details p { color: #728C79 !important; }
+[data-theme="dark"] .inv-party-details strong { color: #2C4B36 !important; }
+[data-theme="dark"] .inv-th { color: #728C79 !important; border-color: #D6E5DA !important; }
+[data-theme="dark"] .inv-td { color: #1a1a2e !important; border-color: #E7F0EA !important; }
+[data-theme="dark"] .inv-td-name { color: #17301F !important; }
+[data-theme="dark"] .inv-td-muted { color: #9CB6A3 !important; }
+[data-theme="dark"] .inv-td-amount { color: #0E1C13 !important; }
+[data-theme="dark"] .inv-total-row:not(.inv-total-modern) { color: #728C79 !important; }
+[data-theme="dark"] .inv-total-row:not(.inv-total-modern) span:last-child { color: #17301F !important; }
+[data-theme="dark"] .inv-total-final:not(.inv-total-modern) span:first-child { color: #0E1C13 !important; }
+[data-theme="dark"] .inv-total-final:not(.inv-total-modern) span:last-child { color: #1B3A24 !important; }
+[data-theme="dark"] .inv-total-final:not(.inv-total-modern) { border-color: #17301F !important; }
 [data-theme="dark"] .inv-total-modern,
 [data-theme="dark"] .inv-total-modern span,
 [data-theme="dark"] .inv-total-modern span:first-child,
 [data-theme="dark"] .inv-total-modern span:last-child { color: #fff !important; border-color: transparent !important; }
-[data-theme="dark"] .inv-words-text { color: #334155 !important; }
-[data-theme="dark"] .inv-footer { border-color: #e2e8f0 !important; }
+[data-theme="dark"] .inv-words-text { color: #2C4B36 !important; }
+[data-theme="dark"] .inv-footer { border-color: #D6E5DA !important; }
 [data-theme="dark"] .inv-footer-details,
-[data-theme="dark"] .inv-footer-details p { color: #64748b !important; }
-[data-theme="dark"] .inv-detail-label { color: #94a3b8 !important; }
-[data-theme="dark"] .inv-terms { color: #94a3b8 !important; }
-[data-theme="dark"] .inv-sig-label { color: #94a3b8 !important; }
-[data-theme="dark"] .inv-sig-line { border-color: #1e293b !important; }
-[data-theme="dark"] .inv-sig-name { color: #0f172a !important; }
-[data-theme="dark"] .inv-tax-badge { background: rgba(37,99,235,0.08) !important; color: #2563eb !important; }
+[data-theme="dark"] .inv-footer-details p { color: #728C79 !important; }
+[data-theme="dark"] .inv-detail-label { color: #9CB6A3 !important; }
+[data-theme="dark"] .inv-terms { color: #9CB6A3 !important; }
+[data-theme="dark"] .inv-sig-label { color: #9CB6A3 !important; }
+[data-theme="dark"] .inv-sig-line { border-color: #17301F !important; }
+[data-theme="dark"] .inv-sig-name { color: #0E1C13 !important; }
+[data-theme="dark"] .inv-tax-badge { background: rgba(46,91,60,0.08) !important; color: #2E5B3C !important; }
 [data-theme="dark"] .inv-tax-badge-green { background: rgba(5,150,105,0.08) !important; color: #059669 !important; }
-[data-theme="dark"] .inv-gst-pill { background: #eff6ff !important; color: #3b82f6 !important; }
+[data-theme="dark"] .inv-gst-pill { background: #E9F3EC !important; color: #4B7F52 !important; }
 [data-theme="dark"] .inv-tr-even td { background: #fafbfc !important; }
-[data-theme="dark"] .inv-extra-page { background: #fff !important; border-color: #e2e8f0 !important; }
-[data-theme="dark"] .inv-extra-page-header { border-color: #e2e8f0 !important; }
-[data-theme="dark"] .inv-extra-ref { color: #64748b !important; }
-[data-theme="dark"] .inv-extra-page-num { color: #94a3b8 !important; background: #f1f5f9 !important; }
-[data-theme="dark"] .inv-extra-content { color: #334155 !important; }
+[data-theme="dark"] .inv-extra-page { background: #fff !important; border-color: #D6E5DA !important; }
+[data-theme="dark"] .inv-extra-page-header { border-color: #D6E5DA !important; }
+[data-theme="dark"] .inv-extra-ref { color: #728C79 !important; }
+[data-theme="dark"] .inv-extra-page-num { color: #9CB6A3 !important; background: #E7F0EA !important; }
+[data-theme="dark"] .inv-extra-content { color: #2C4B36 !important; }
 
 /* Preview pane label */
 .preview-pane-label {
@@ -181,10 +191,14 @@
   margin-bottom: 0.5rem;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* box-sizing only. The old universal margin/padding reset here was UNLAYERED,
+   so under Tailwind v4 cascade layers it overrode every Tailwind padding and
+   margin utility (unlayered always beats layered), collapsing shadcn spacing
+   app-wide. Tailwind preflight (layered base) already provides the reset. */
+* { box-sizing: border-box; }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -211,7 +225,7 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.65rem 1.25rem;
-  background: linear-gradient(135deg, #1e40af, #3b82f6);
+  background: linear-gradient(135deg, #1B3A24, #4B7F52);
   color: white;
   font-size: 0.9rem;
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);
@@ -219,7 +233,7 @@ body {
 .pwa-install-banner span { flex: 1; }
 .pwa-install-btn {
   background: white;
-  color: #1e40af;
+  color: #1B3A24;
   border: none;
   padding: 0.4rem 1rem;
   border-radius: 6px;
@@ -254,7 +268,7 @@ body {
   border-radius: 8px;
   font-size: 0.78rem;
   font-weight: 500;
-  color: #94a3b8;
+  color: #9CB6A3;
   background: rgba(255,255,255,0.03);
 }
 .server-status-dot {
@@ -292,27 +306,27 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0f172a;
-  color: #e2e8f0;
-  font-family: 'Inter', system-ui, sans-serif;
+  background: #0E1C13;
+  color: #D6E5DA;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
 }
 .server-down-modal {
   max-width: 480px;
   width: 90%;
   text-align: center;
   padding: 2.5rem 2rem;
-  background: #1e293b;
+  background: #17301F;
   border-radius: 16px;
-  border: 1px solid #334155;
+  border: 1px solid #2C4B36;
   box-shadow: 0 25px 50px rgba(0,0,0,0.4);
 }
 .server-down-modal h2 {
   margin: 1rem 0 0.5rem;
   font-size: 1.5rem;
-  color: #f8fafc;
+  color: #F6FAF7;
 }
 .server-down-modal p {
-  color: #94a3b8;
+  color: #9CB6A3;
   font-size: 0.95rem;
   line-height: 1.6;
   margin-bottom: 1.5rem;
@@ -320,7 +334,7 @@ body {
 .server-start-btn {
   display: inline-block;
   padding: 0.85rem 2.5rem;
-  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  background: linear-gradient(135deg, #2E5B3C, #4B7F52);
   color: white;
   font-size: 1.05rem;
   font-weight: 600;
@@ -330,11 +344,11 @@ body {
   text-decoration: none;
   margin-bottom: 1.5rem;
   transition: transform 0.15s, box-shadow 0.15s;
-  box-shadow: 0 4px 15px rgba(37,99,235,0.3);
+  box-shadow: 0 4px 15px rgba(46,91,60,0.3);
 }
 .server-start-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(37,99,235,0.4);
+  box-shadow: 0 6px 20px rgba(46,91,60,0.4);
   color: white;
 }
 .server-down-safe {
@@ -347,13 +361,13 @@ body {
   border: 1px solid rgba(34,197,94,0.15);
 }
 .server-down-hint {
-  color: #64748b !important;
+  color: #728C79 !important;
   font-size: 0.8rem !important;
   margin-bottom: 0.5rem !important;
 }
 .server-down-steps {
   text-align: left;
-  background: #0f172a;
+  background: #0E1C13;
   padding: 1.25rem 1.5rem;
   border-radius: 10px;
   margin-bottom: 1.5rem;
@@ -361,7 +375,7 @@ body {
 .server-down-steps h3 {
   margin: 0 0 0.75rem;
   font-size: 0.95rem;
-  color: #e2e8f0;
+  color: #D6E5DA;
 }
 .server-down-steps ol {
   margin: 0;
@@ -370,26 +384,26 @@ body {
 .server-down-steps li {
   margin-bottom: 0.5rem;
   font-size: 0.9rem;
-  color: #94a3b8;
+  color: #9CB6A3;
   line-height: 1.5;
 }
 .server-down-steps li strong {
-  color: #e2e8f0;
+  color: #D6E5DA;
 }
 .server-down-waiting {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  color: #64748b;
+  color: #728C79;
   font-size: 0.85rem;
   padding-top: 0.5rem;
 }
 .server-down-spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid #334155;
-  border-top-color: #3b82f6;
+  border: 2px solid #2C4B36;
+  border-top-color: #4B7F52;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   flex-shrink: 0;
@@ -400,13 +414,27 @@ body {
 
 .sidebar {
   width: 260px;
-  background: #0f172a;
+  background: #1B3A24;
   color: white;
   padding: 1.75rem 1.25rem;
   display: flex;
   flex-direction: column;
   border-right: 1px solid rgba(255,255,255,0.06);
+  /* Scroll when nav items exceed viewport height (short screens); keep the
+     260px width fixed. Themed thin scrollbar to match the forest sidebar. */
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
+.sidebar::-webkit-scrollbar { width: 8px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+}
+.sidebar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.30); }
 
 .sidebar-brand {
   display: flex;
@@ -420,7 +448,7 @@ body {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--primary), #7c3aed);
+  background: linear-gradient(135deg, var(--primary), #4B7F52);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -437,7 +465,7 @@ body {
 
 .sidebar-subtitle {
   font-size: 0.7rem;
-  color: #64748b;
+  color: #728C79;
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -447,9 +475,21 @@ body {
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.1rem;
   flex: 1;
 }
+
+/* Uppercase group heading between nav sections (Menu / Operations / …) */
+.nav-section-label {
+  padding: 0.85rem 0.85rem 0.3rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(214, 229, 218, 0.42);
+  user-select: none;
+}
+.nav-section-label:first-child { padding-top: 0.25rem; }
 
 /* Business profile switcher */
 .profile-switcher {
@@ -466,14 +506,14 @@ body {
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 6px;
   padding: 0.35rem;
-  color: #94a3b8;
+  color: #9CB6A3;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: background 0.15s, color 0.15s;
 }
-.profile-switcher-edit:hover { background: rgba(255,255,255,0.12); color: #60a5fa; }
+.profile-switcher-edit:hover { background: rgba(255,255,255,0.12); color: #6B9A6D; }
 .profile-switcher-btn {
   display: flex;
   align-items: center;
@@ -502,7 +542,7 @@ body {
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  background: #1e293b;
+  background: #17301F;
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: 8px;
   overflow: hidden;
@@ -522,39 +562,60 @@ body {
   transition: background 0.1s;
 }
 .profile-switcher-item:hover { background: rgba(255,255,255,0.08); }
-.profile-switcher-item.active { color: #60a5fa; font-weight: 600; }
+.profile-switcher-item.active { color: #6B9A6D; font-weight: 600; }
 .profile-switcher-manage {
   border-top: 1px solid rgba(255,255,255,0.08);
-  color: #64748b;
+  color: #728C79;
   font-size: 0.75rem;
 }
 
 .nav-btn {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.7rem 1rem;
+  gap: 0.7rem;
+  padding: 0.6rem 0.85rem;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: #94a3b8;
+  color: #9CB6A3;
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   text-align: left;
   font-family: inherit;
 }
-
-.nav-btn:hover {
-  background: rgba(255,255,255,0.06);
-  color: #e2e8f0;
+.nav-btn svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+  transition: opacity 0.15s ease, color 0.15s ease;
 }
 
+.nav-btn:hover {
+  background: rgba(255,255,255,0.055);
+  color: #EAF3EC;
+}
+.nav-btn:hover svg { opacity: 1; }
+
+/* Active item: soft mint wash + bright left accent bar + mint icon — a
+   lighter, more modern treatment than the old heavy solid pill. */
 .nav-btn-active {
-  background: var(--primary) !important;
-  color: white !important;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  background: rgba(168, 213, 186, 0.15) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+.nav-btn-active svg { color: #A8D5BA; opacity: 1; }
+.nav-btn-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 56%;
+  border-radius: 0 3px 3px 0;
+  background: #A8D5BA;
 }
 
 .nav-btn-bottom {
@@ -685,12 +746,12 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .btn-primary {
   background: var(--primary);
   color: white;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 8px rgba(46, 91, 60, 0.25);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 12px rgba(46, 91, 60, 0.3);
   transform: translateY(-1px);
 }
 
@@ -721,7 +782,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   background: var(--primary-light);
   color: var(--primary);
 }
-.icon-btn-blue:hover { background: rgba(37, 99, 235, 0.15); }
+.icon-btn-blue:hover { background: rgba(46, 91, 60, 0.15); }
 
 .icon-btn-red {
   background: var(--danger-light);
@@ -730,8 +791,8 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .icon-btn-red:hover { background: rgba(220, 38, 38, 0.15); }
 
 /* ========= Dashboard ========= */
-.dashboard-container { max-width: 1000px; margin: 0 auto; width: 100%; }
-.settings-container { max-width: 800px; margin: 0 auto; width: 100%; }
+.dashboard-container { max-width: 1600px; margin: 0 auto; width: 100%; }
+.settings-container { max-width: 1600px; margin: 0 auto; width: 100%; }
 
 .stats-grid {
   display: grid;
@@ -899,9 +960,10 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .preview-pane {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .preview-scaler {
@@ -982,7 +1044,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  background: #f8fafc;
+  background: #F6FAF7;
   border-radius: 8px;
   padding: 0.75rem;
   max-height: 200px;
@@ -995,7 +1057,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   align-items: center;
   font-size: 0.8rem;
   padding: 0.35rem 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #E7F0EA;
 }
 
 .payment-row:last-child { border-bottom: none; }
@@ -1010,7 +1072,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   transition: background 0.15s;
 }
 
-.client-card-header:hover { background: #f8fafc; }
+.client-card-header:hover { background: #F6FAF7; }
 
 .client-card-info {
   display: flex;
@@ -1022,7 +1084,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--primary), #3b82f6);
+  background: linear-gradient(135deg, var(--primary), #4B7F52);
   color: white;
   display: flex;
   align-items: center;
@@ -1183,30 +1245,30 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 
 /* ---- Corporate — formal navy header, uppercase labels ---- */
 .template-corporate .inv-header {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
-  color: #f1f5f9 !important;
+  background: linear-gradient(135deg, #0E1C13 0%, #17301F 100%) !important;
+  color: #E7F0EA !important;
   padding: 24px 32px 20px !important;
 }
-.template-corporate .inv-header * { color: #f1f5f9 !important; }
+.template-corporate .inv-header * { color: #E7F0EA !important; }
 .template-corporate .inv-title,
 .template-corporate .inv-business-name { color: #ffffff !important; letter-spacing: 0.02em; }
 .template-corporate .inv-meta-label { color: #93c5fd !important; }
-.template-corporate .inv-meta-value { color: #f1f5f9 !important; }
+.template-corporate .inv-meta-value { color: #E7F0EA !important; }
 .template-corporate .inv-section-label {
-  color: #1e40af !important;
-  border-bottom: 2px solid #1e40af !important;
+  color: #1B3A24 !important;
+  border-bottom: 2px solid #1B3A24 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.06em !important;
   font-weight: 700 !important;
 }
 .template-corporate .inv-table thead th {
-  background: #1e40af !important;
+  background: #1B3A24 !important;
   color: #ffffff !important;
   letter-spacing: 0.05em !important;
   text-transform: uppercase !important;
 }
 .template-corporate .inv-tax-badge {
-  background: #1e40af !important;
+  background: #1B3A24 !important;
   color: #fff !important;
 }
 
@@ -1217,24 +1279,24 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 }
 .template-minimalist .inv-header {
   background: transparent !important;
-  color: #0f172a !important;
+  color: #0E1C13 !important;
   padding: 36px 44px 20px !important;
   border-bottom: 1px solid #cbd5e1 !important;
 }
 .template-minimalist .inv-title {
-  color: #0f172a !important;
+  color: #0E1C13 !important;
   font-weight: 300 !important;
   letter-spacing: -0.01em !important;
 }
 .template-minimalist .inv-business-name {
-  color: #0f172a !important;
+  color: #0E1C13 !important;
   font-weight: 600 !important;
 }
-.template-minimalist .inv-meta-label { color: #64748b !important; text-transform: uppercase; font-size: 0.72em; letter-spacing: 0.08em; }
-.template-minimalist .inv-meta-value { color: #0f172a !important; }
+.template-minimalist .inv-meta-label { color: #728C79 !important; text-transform: uppercase; font-size: 0.72em; letter-spacing: 0.08em; }
+.template-minimalist .inv-meta-value { color: #0E1C13 !important; }
 .template-minimalist .inv-section-label {
-  color: #64748b !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  color: #728C79 !important;
+  border-bottom: 1px solid #D6E5DA !important;
   font-weight: 500 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
@@ -1242,8 +1304,8 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 }
 .template-minimalist .inv-table thead th {
   background: transparent !important;
-  color: #64748b !important;
-  border-bottom: 1px solid #94a3b8 !important;
+  color: #728C79 !important;
+  border-bottom: 1px solid #9CB6A3 !important;
   font-weight: 500 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
@@ -1251,7 +1313,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 }
 .template-minimalist .inv-tax-badge {
   background: transparent !important;
-  color: #0f172a !important;
+  color: #0E1C13 !important;
   border: 1px solid #cbd5e1 !important;
 }
 
@@ -1265,11 +1327,11 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .printing-mode .inv-meta-label,
 .printing-mode .inv-party-details p,
 .printing-mode .inv-sig-label {
-  color: #1e293b !important;  /* was #64748b / #94a3b8 */
+  color: #17301F !important;  /* was #728C79 / #9CB6A3 */
 }
 .printing-mode .inv-section-label {
-  color: #0f172a !important;
-  border-color: #334155 !important;
+  color: #0E1C13 !important;
+  border-color: #2C4B36 !important;
 }
 .printing-mode .inv-business-details,
 .printing-mode .inv-business-details p,
@@ -1281,27 +1343,27 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .printing-mode .inv-meta-value,
 .printing-mode .inv-business-name,
 .printing-mode .inv-title {
-  color: #0f172a !important;
+  color: #0E1C13 !important;
 }
-/* v1.10.14 — the base .inv-business-details p rule at #64748b (light grey)
+/* v1.10.14 — the base .inv-business-details p rule at #728C79 (light grey)
    used to beat the container-level printing-mode override because CSS's
    directly-applied color wins over an inherited color even when the
    parent has !important. Now every p / strong inside the header parties
    block is targeted individually so no light-grey text survives print. */
-/* Anything currently at very-light grey gets a floor value of #334155 */
-.printing-mode [style*="color: #94a3b8"],
-.printing-mode [style*="color:#94a3b8"],
+/* Anything currently at very-light grey gets a floor value of #2C4B36 */
+.printing-mode [style*="color: #9CB6A3"],
+.printing-mode [style*="color:#9CB6A3"],
 .printing-mode [style*="color: #cbd5e1"],
 .printing-mode [style*="color:#cbd5e1"],
-.printing-mode [style*="color: #64748b"],
-.printing-mode [style*="color:#64748b"] {
-  color: #1e293b !important;
+.printing-mode [style*="color: #728C79"],
+.printing-mode [style*="color:#728C79"] {
+  color: #17301F !important;
 }
 /* Tables — force border colours darker on print */
 .printing-mode .inv-table th,
 .printing-mode .inv-table td,
 .printing-mode .inv-table tr {
-  border-color: #334155 !important;
+  border-color: #2C4B36 !important;
 }
 /* v1.10.3 — Keep table rows whole across the html2canvas capture. When
    a multi-page invoice's tall image gets stamped at negative Y offsets,
@@ -1326,12 +1388,12 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .printing-mode .inv-business-gstin,
 .printing-mode .inv-party-address,
 .printing-mode .inv-item-hsn {
-  color: #1e293b !important;
+  color: #17301F !important;
 }
 .printing-mode .inv-terms,
 .printing-mode .inv-notes,
 .printing-mode .inv-footer-note {
-  color: #334155 !important;
+  color: #2C4B36 !important;
 }
 
 /* v1.10.11 — Compact upper-header mode. When users flip
@@ -1427,7 +1489,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 }
 .invoice-preview-container[data-header-compact="1"] .inv-business-details p::after {
   content: " · ";
-  color: var(--pdf-muted-text, #64748b);
+  color: var(--pdf-muted-text, #728C79);
 }
 .invoice-preview-container[data-header-compact="1"] .inv-business-details p:last-child::after {
   content: "";
@@ -1435,7 +1497,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 
 /* v1.10.10 — Higher-specificity print-mode overrides for the Minimalist
    and Modern templates. Prior code's `.printing-mode .inv-*` rules were
-   OUTGUNNED by `.template-minimalist .inv-meta-label { color: #64748b
+   OUTGUNNED by `.template-minimalist .inv-meta-label { color: #728C79
    !important }` (both !important, but template-* has higher specificity
    because it's specified via chained-class selectors on the container).
    Now the compound `.printing-mode.template-minimalist .inv-*` selector
@@ -1449,16 +1511,16 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .printing-mode.template-minimalist .inv-business-details p,
 .printing-mode.template-minimalist .inv-party-details,
 .printing-mode.template-minimalist .inv-party-details p {
-  color: #1e293b !important;
+  color: #17301F !important;
 }
 .printing-mode.template-minimalist .inv-business-details strong,
 .printing-mode.template-minimalist .inv-party-details strong {
-  color: #0f172a !important;
+  color: #0E1C13 !important;
 }
 /* Also cover the Modern template's meta-label which suffers the same
    fate (a rare but reported issue on cool-toned printers). */
 .printing-mode.template-modern .inv-meta-label {
-  color: #1e293b !important;
+  color: #17301F !important;
 }
 
 /* v1.9.8 — Print Settings split layout. Sticky preview on the right;
@@ -1532,8 +1594,8 @@ textarea.form-input { resize: vertical; min-height: 60px; }
    uses light-on-white assumptions. In app dark mode, the pane container
    is dark but the invoice inside needs to keep its white paper feel. */
 [data-theme="dark"] .print-settings-preview-pane {
-  background: var(--card, #1e293b) !important;
-  border: 1px solid var(--border-color, #334155);
+  background: var(--card, #17301F) !important;
+  border: 1px solid var(--border-color, #2C4B36);
 }
 [data-theme="dark"] .print-settings-preview-pane > div:last-child {
   background: #ffffff !important;  /* preview canvas stays white paper */
@@ -1545,11 +1607,11 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 /* Preset card contrast fix — the coloured swatch strip could look muddy
    on the dark card background. Add a subtle inner divider. */
 [data-theme="dark"] .print-settings-body button[title] {
-  background: var(--bg-secondary, #0f172a) !important;
+  background: var(--bg-secondary, #0E1C13) !important;
 }
 [data-theme="dark"] .print-settings-body button[title] span,
 [data-theme="dark"] .print-settings-body button[title] strong {
-  color: var(--text, #f1f5f9);
+  color: var(--text, #E7F0EA);
 }
 
 /* v1.9.4 — Accessibility improvements */
@@ -1558,13 +1620,13 @@ select:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--primary, #1e40af) !important;
+  outline: 2px solid var(--primary, #1B3A24) !important;
   outline-offset: 2px !important;
   border-radius: 4px;
 }
 /* Ensure text-muted default meets WCAG AA on white backgrounds */
 :root {
-  --text-muted-safe: #475569; /* was #94a3b8 in some places */
+  --text-muted-safe: #475569; /* was #9CB6A3 in some places */
 }
 
 /* v1.9.3 — Row density modifier. Applied to invoice-preview-container via
@@ -1584,17 +1646,17 @@ a:focus-visible {
    rules cascade them down to child elements. */
 .invoice-preview-container[data-user-colors="1"] .inv-meta-label,
 .invoice-preview-container[data-user-colors="1"] .text-muted {
-  color: var(--pdf-muted-text, #64748b) !important;
+  color: var(--pdf-muted-text, #728C79) !important;
 }
 .invoice-preview-container[data-user-colors="1"] .inv-section-label {
-  color: var(--pdf-accent, #1e40af) !important;
+  color: var(--pdf-accent, #1B3A24) !important;
 }
 .invoice-preview-container[data-user-colors="1"] .inv-table thead th {
-  background: var(--pdf-accent, #1e40af) !important;
+  background: var(--pdf-accent, #1B3A24) !important;
   color: var(--pdf-accent-text, #ffffff) !important;
 }
 .invoice-preview-container[data-user-colors="1"] .inv-title {
-  color: var(--pdf-primary-text, #0f172a) !important;
+  color: var(--pdf-primary-text, #0E1C13) !important;
 }
 
 /* v1.9.12 — Template-corporate has a hardcoded dark navy gradient header.
@@ -1791,7 +1853,7 @@ a:focus-visible {
 .inv-title {
   font-size: 2rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #0E1C13;
   margin-bottom: 1rem;
 }
 
@@ -1810,7 +1872,7 @@ a:focus-visible {
 }
 
 .inv-meta-value {
-  color: #1e293b;
+  color: #17301F;
   font-weight: 600;
 }
 
@@ -1819,30 +1881,30 @@ a:focus-visible {
 .inv-business-name {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #0E1C13;
   margin-bottom: 0.4rem;
 }
 
 .inv-business-details {
   font-size: 0.8rem;
-  color: #334155;
+  color: #2C4B36;
   line-height: 1.65;
 }
 
-/* v1.10.14 — bumped from #64748b (light grey) to #334155 (slate 700).
+/* v1.10.14 — bumped from #728C79 (light grey) to #2C4B36 (slate 700).
    Base body / address / phone lines were too faded on paper output even
    with the printing-mode class applied because the p-level color was
    more specific than the container-level printing-mode override. */
-.inv-business-details p { margin: 0; color: #334155; }
-.inv-business-details strong { color: #0f172a; font-weight: 600; }
+.inv-business-details p { margin: 0; color: #2C4B36; }
+.inv-business-details strong { color: #0E1C13; font-weight: 600; }
 
 /* Parties */
 .inv-parties {
   display: flex;
   justify-content: space-between;
   margin: 0 2.5rem 2rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #F6FAF7;
+  border: 1px solid #D6E5DA;
   border-radius: 10px;
   padding: 1.5rem;
 }
@@ -1858,14 +1920,14 @@ a:focus-visible {
 .inv-party-name {
   font-size: 1rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #0E1C13;
   margin-bottom: 0.3rem;
 }
 
-/* v1.10.14 — same #64748b → #334155 bump as .inv-business-details above. */
-.inv-party-details { font-size: 0.8rem; color: #334155; line-height: 1.65; }
-.inv-party-details p { margin: 0; color: #334155; }
-.inv-party-details strong { color: #0f172a; }
+/* v1.10.14 — same #728C79 → #2C4B36 bump as .inv-business-details above. */
+.inv-party-details { font-size: 0.8rem; color: #2C4B36; line-height: 1.65; }
+.inv-party-details p { margin: 0; color: #2C4B36; }
+.inv-party-details strong { color: #0E1C13; }
 
 .inv-party-right { text-align: right; display: flex; flex-direction: column; justify-content: center; }
 
@@ -1897,9 +1959,9 @@ a:focus-visible {
   font-size: 0.6rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: #64748b;
+  color: #728C79;
   text-align: left;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid #D6E5DA;
   background: transparent;
   white-space: nowrap;
 }
@@ -1910,26 +1972,26 @@ a:focus-visible {
 .inv-td {
   padding: 0.5rem 0.4rem;
   font-size: 0.72rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #E7F0EA;
   white-space: nowrap;
 }
 
-.inv-td-name { font-weight: 600; color: #1e293b; white-space: normal; word-wrap: break-word; overflow-wrap: break-word; }
+.inv-td-name { font-weight: 600; color: #17301F; white-space: normal; word-wrap: break-word; overflow-wrap: break-word; }
 .inv-td-center { text-align: center; }
 .inv-td-right { text-align: right; }
-/* v1.9.11 — HSN column was rendering at #94a3b8 which was almost
+/* v1.9.11 — HSN column was rendering at #9CB6A3 which was almost
    invisible on PDF paper output (user complaint with reference photo).
    Bumped to a readable dark grey; .printing-mode drops it even darker. */
 .inv-td-muted { color: #475569; }
-.inv-td-amount { font-weight: 600; color: #0f172a; white-space: nowrap; }
+.inv-td-amount { font-weight: 600; color: #0E1C13; white-space: nowrap; }
 
 .inv-tr-even td { background: #fafbfc; }
 
 .inv-gst-pill {
   display: inline-block;
   padding: 0.1rem 0.45rem;
-  background: #eff6ff;
-  color: #3b82f6;
+  background: #E9F3EC;
+  color: #4B7F52;
   border-radius: 4px;
   font-size: 0.7rem;
   font-weight: 600;
@@ -1949,7 +2011,7 @@ a:focus-visible {
 .inv-words-text {
   font-size: 0.825rem;
   font-weight: 500;
-  color: #334155;
+  color: #2C4B36;
   font-style: italic;
   line-height: 1.5;
   text-transform: capitalize;
@@ -1962,27 +2024,27 @@ a:focus-visible {
   justify-content: space-between;
   padding: 0.4rem 0;
   font-size: 0.825rem;
-  color: #64748b;
+  color: #728C79;
 }
 
-.inv-total-row span:last-child { font-weight: 500; color: #1e293b; }
+.inv-total-row span:last-child { font-weight: 500; color: #17301F; }
 
 .inv-total-final {
   margin-top: 0.5rem;
   padding-top: 0.75rem;
-  border-top: 2px solid #1e293b;
+  border-top: 2px solid #17301F;
 }
 
 .inv-total-final span:first-child {
   font-weight: 700;
   font-size: 0.95rem;
-  color: #0f172a;
+  color: #0E1C13;
 }
 
 .inv-total-final span:last-child {
   font-weight: 800;
   font-size: 1.25rem;
-  color: #1e40af;
+  color: #1B3A24;
 }
 
 .inv-total-modern { border-top: none; }
@@ -1995,7 +2057,7 @@ a:focus-visible {
   justify-content: space-between;
   align-items: flex-end;
   padding: 1.75rem 2.5rem 2rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #D6E5DA;
   margin: 0 2.5rem;
 }
 
@@ -2006,14 +2068,14 @@ a:focus-visible {
 
 .inv-footer-details {
   font-size: 0.8rem;
-  color: #64748b;
+  color: #728C79;
   line-height: 1.7;
 }
 
-.inv-footer-details p { margin: 0; color: #64748b; }
+.inv-footer-details p { margin: 0; color: #728C79; }
 
 .inv-detail-label {
-  color: #94a3b8;
+  color: #9CB6A3;
   font-weight: 500;
   display: inline-block;
   min-width: 55px;
@@ -2021,7 +2083,7 @@ a:focus-visible {
 
 .inv-terms {
   font-size: 0.6rem;
-  color: #64748b;
+  color: #728C79;
   line-height: 1.5;
   margin: 0;
 }
@@ -2030,7 +2092,7 @@ a:focus-visible {
 .inv-extra-page {
   page-break-before: always;
   break-before: page;
-  border-top: 3px solid #e2e8f0;
+  border-top: 3px solid #D6E5DA;
   padding: 2rem;
   min-height: 280mm;
   background: #fff;
@@ -2043,24 +2105,24 @@ a:focus-visible {
   align-items: center;
   margin-bottom: 1.5rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #D6E5DA;
 }
 .inv-extra-ref {
   font-size: 0.75rem;
-  color: #64748b;
+  color: #728C79;
   font-weight: 500;
 }
 .inv-extra-page-num {
   font-size: 0.7rem;
-  color: #94a3b8;
+  color: #9CB6A3;
   font-weight: 500;
-  background: #f1f5f9;
+  background: #E7F0EA;
   padding: 0.2rem 0.6rem;
   border-radius: 4px;
 }
 .inv-extra-content {
   font-size: 0.78rem;
-  color: #334155;
+  color: #2C4B36;
   line-height: 1.7;
 }
 .inv-extra-content p { margin-bottom: 0.5rem; }
@@ -2069,9 +2131,9 @@ a:focus-visible {
 .inv-extra-content table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
 .inv-extra-content table th,
 .inv-extra-content table td { border: 1px solid #cbd5e1; padding: 0.35rem 0.5rem; font-size: 0.75rem; text-align: left; }
-.inv-extra-content table th { background: #f1f5f9; font-weight: 600; }
+.inv-extra-content table th { background: #E7F0EA; font-weight: 600; }
 .inv-extra-content h1, .inv-extra-content h2, .inv-extra-content h3,
-.inv-extra-content h4, .inv-extra-content h5 { margin: 0.75rem 0 0.35rem; color: #1e293b; }
+.inv-extra-content h4, .inv-extra-content h5 { margin: 0.75rem 0 0.35rem; color: #17301F; }
 .inv-extra-content strong, .inv-extra-content b { font-weight: 600; }
 
 /* Rich-text Terms & Notes: same look as the extra-section content but shown inside
@@ -2080,11 +2142,11 @@ a:focus-visible {
 .inv-rich p:last-child { margin-bottom: 0; }
 .inv-rich ul, .inv-rich ol { margin: 0.25rem 0 0.35rem 1.25rem; padding: 0; }
 .inv-rich li { margin-bottom: 0.15rem; }
-.inv-rich h1, .inv-rich h2, .inv-rich h3, .inv-rich h4, .inv-rich h5 { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; color: #1e293b; }
+.inv-rich h1, .inv-rich h2, .inv-rich h3, .inv-rich h4, .inv-rich h5 { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; color: #17301F; }
 .inv-rich strong, .inv-rich b { font-weight: 600; }
 .inv-rich em, .inv-rich i { font-style: italic; }
 .inv-rich u { text-decoration: underline; }
-.inv-rich a { color: var(--primary, #1e40af); }
+.inv-rich a { color: var(--primary, #1B3A24); }
 
 /* ================================================================
    Reusable utility components
@@ -2213,12 +2275,12 @@ kbd {
 
 .inv-sig-label {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: #9CB6A3;
   margin-bottom: 2.5rem;
 }
 
 .inv-sig-line {
-  border-bottom: 1.5px solid #1e293b;
+  border-bottom: 1.5px solid #17301F;
   width: 180px;
   margin-left: auto;
   margin-bottom: 0.4rem;
@@ -2227,7 +2289,7 @@ kbd {
 .inv-sig-name {
   font-size: 0.825rem;
   font-weight: 600;
-  color: #0f172a;
+  color: #0E1C13;
 }
 
 /* ========= Toast ========= */
@@ -2335,7 +2397,7 @@ kbd {
   background: var(--primary);
   color: white;
   border-color: var(--primary);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 8px rgba(46, 91, 60, 0.25);
 }
 
 .type-desc {
@@ -2491,7 +2553,7 @@ kbd {
   border-radius: 8px;
   min-height: 60px;
 }
-[data-theme="dark"] .logo-preview-box { background: #1e293b; }
+[data-theme="dark"] .logo-preview-box { background: #17301F; }
 .logo-size-control {
   display: flex;
   flex-direction: column;
@@ -2501,7 +2563,7 @@ kbd {
   width: 100%;
   height: 6px;
   appearance: none;
-  background: #e2e8f0;
+  background: #D6E5DA;
   border-radius: 3px;
   outline: none;
   cursor: pointer;
@@ -2522,7 +2584,7 @@ kbd {
   cursor: pointer;
   border: none;
 }
-[data-theme="dark"] .logo-slider { background: #334155; }
+[data-theme="dark"] .logo-slider { background: #2C4B36; }
 .upload-change-btn {
   background: none;
   border: 1px dashed var(--border);
@@ -2533,12 +2595,12 @@ kbd {
   cursor: pointer;
   text-align: center;
 }
-.upload-change-btn:hover { background: #f1f5f9; border-color: var(--primary); }
-[data-theme="dark"] .upload-change-btn:hover { background: #1e293b; }
+.upload-change-btn:hover { background: #E7F0EA; border-color: var(--primary); }
+[data-theme="dark"] .upload-change-btn:hover { background: #17301F; }
 
 /* ========= Terms Templates ========= */
 .template-editor {
-  background: #f8fafc;
+  background: #F6FAF7;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1.25rem;
@@ -2649,7 +2711,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  background: #f8fafc;
+  background: #F6FAF7;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.5rem;
@@ -2710,7 +2772,7 @@ kbd {
   left: 0;
   right: 0;
   z-index: 50;
-  background: #f8fafc;
+  background: #F6FAF7;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.35rem;
@@ -2833,3 +2895,133 @@ kbd {
 /* Spin animation for auto-save loader */
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ════════════════════════════════════════════════════════════════════
+   shadcn/ui design tokens — appended so they win the cascade for the few
+   names shared with the legacy palette (--primary, --border). Values are
+   deliberately set EQUAL to the app's existing colours, so legacy screens
+   are unaffected while shadcn components (bg-primary, border-border, …)
+   resolve to the same brand blue / greys.
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+  --radius: 0.625rem;
+  --background: #F1F6F2;
+  --foreground: #16261C;
+  --card: #ffffff;
+  --card-foreground: #16261C;
+  --popover: #ffffff;
+  --popover-foreground: #16261C;
+  --primary: #2E5B3C;
+  --primary-foreground: #ffffff;
+  --secondary: #E7F0EA;
+  --secondary-foreground: #16261C;
+  --muted: #E7F0EA;
+  --muted-foreground: #5E7A66;
+  --accent: #E9F3EC;
+  --accent-foreground: #24482F;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #D6E5DA;
+  --input: #D6E5DA;
+  --ring: #2E5B3C;
+  --chart-1: #2E5B3C;
+  --chart-2: #059669;
+  --chart-3: #d97706;
+  --chart-4: #4B7F52;
+  --chart-5: #dc2626;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #16261C;
+  --sidebar-primary: #2E5B3C;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #E9F3EC;
+  --sidebar-accent-foreground: #24482F;
+  --sidebar-border: #D6E5DA;
+  --sidebar-ring: #2E5B3C;
+}
+
+[data-theme="dark"] {
+  --background: #0E1C13;
+  --foreground: #E7F0EA;
+  --card: #17301F;
+  --card-foreground: #E7F0EA;
+  --popover: #17301F;
+  --popover-foreground: #E7F0EA;
+  --primary: #4B7F52;
+  --primary-foreground: #ffffff;
+  --secondary: #17301F;
+  --secondary-foreground: #E7F0EA;
+  --muted: #17301F;
+  --muted-foreground: #9CB6A3;
+  --accent: #2C4B36;
+  --accent-foreground: #E7F0EA;
+  --destructive: #f87171;
+  --destructive-foreground: #0b1220;
+  --border: #2C4B36;
+  --input: #2C4B36;
+  --ring: #4B7F52;
+  --chart-1: #4B7F52;
+  --chart-2: #34d399;
+  --chart-3: #fbbf24;
+  --chart-4: #6B9A6D;
+  --chart-5: #f87171;
+  --sidebar: #17301F;
+  --sidebar-foreground: #E7F0EA;
+  --sidebar-primary: #4B7F52;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2C4B36;
+  --sidebar-accent-foreground: #E7F0EA;
+  --sidebar-border: #2C4B36;
+  --sidebar-ring: #4B7F52;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  /* Only the border/ring default — deliberately NOT `body { bg-background
+     text-foreground }`, since the app's own CSS already owns body styling
+     and the tokens mirror it anyway. Keeps legacy screens pixel-stable. */
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Preflight strips list markers; the invoice Terms block and rich-text
+     presets render raw <ul>/<ol> and rely on them. Restore inside content. */
+  .rich-text ul, .terms-content ul, .invoice-terms ul, [data-rich] ul { list-style: disc; padding-left: 1.25rem; }
+  .rich-text ol, .terms-content ol, .invoice-terms ol, [data-rich] ol { list-style: decimal; padding-left: 1.25rem; }
+}

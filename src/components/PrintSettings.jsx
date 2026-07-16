@@ -4,6 +4,13 @@ import { toast } from './Toast';
 import InvoicePreview from './InvoicePreview';
 import { getProfile } from '../store';
 import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS } from '../utils/printSettings';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 
 // v1.9.9 — Visual design presets. Each is a starting point that flips
 // the pdfTemplate + color palette + thermal typography + a couple of
@@ -336,35 +343,38 @@ export default function PrintSettings() {
   const sample = buildSampleInvoice(profile);
 
   return (
-    <div className="glass-panel p-6 mb-6">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>
-            <Printer size={18} style={{ display: 'inline', verticalAlign: -3, marginRight: 6 }} />
-            Print & PDF Settings
-          </h3>
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>
-            App-wide defaults for every printed / PDF invoice. 70+ settings — every one dynamic. Each invoice can override via its Customize panel.
-          </p>
+    <Card className="mb-6">
+      <CardHeader>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <CardTitle className="text-base flex items-center gap-1.5">
+              <Printer className="size-4" />
+              Print & PDF Settings
+            </CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              App-wide defaults for every printed / PDF invoice. 70+ settings — every one dynamic. Each invoice can override via its Customize panel.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Button variant="outline" size="sm"
+              onClick={() => {
+                const next = { ...settings, onboardingComplete: false };
+                setSettings(next); savePrintSettings(next);
+                toast('Setup wizard will re-open on next page reload', 'info');
+              }}
+              title="Show the first-run wizard again">
+              🚀 Run setup wizard
+            </Button>
+            <Button variant="outline" size="sm" onClick={reset}>
+              <RotateCcw className="size-4" /> Reset defaults
+            </Button>
+            <Button size="sm" onClick={runTestPrint}>
+              <TestTube className="size-4" /> Test Print
+            </Button>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }}
-            onClick={() => {
-              const next = { ...settings, onboardingComplete: false };
-              setSettings(next); savePrintSettings(next);
-              toast('Setup wizard will re-open on next page reload', 'info');
-            }}
-            title="Show the first-run wizard again">
-            🚀 Run setup wizard
-          </button>
-          <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={reset}>
-            <RotateCcw size={14} /> Reset defaults
-          </button>
-          <button className="btn btn-primary" style={{ fontSize: '0.82rem' }} onClick={runTestPrint}>
-            <TestTube size={14} /> Test Print
-          </button>
-        </div>
-      </div>
+      </CardHeader>
+      <CardContent>
 
       {/* v1.9.8 — Split layout: settings scroll on the left, preview stays sticky on the right */}
       <div className="print-settings-layout" style={{
@@ -426,7 +436,7 @@ export default function PrintSettings() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>{preset.icon} {preset.name}</span>
-                  {active && <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 700 }}>ACTIVE</span>}
+                  {active && <Badge className="h-4 px-1.5 text-[0.6rem] leading-none">ACTIVE</Badge>}
                 </div>
                 <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>{preset.description}</span>
               </button>
@@ -629,14 +639,14 @@ export default function PrintSettings() {
                     <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
                       <img src={settings.signatureImage} alt="signature" style={{ maxHeight: 60, maxWidth: '100%' }} />
                     </div>
-                    <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                    <Button type="button" variant="outline" size="sm"
                       onClick={() => set({ signatureImage: '' })}>
                       Remove signature
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <label style={{ fontSize: '0.78rem', display: 'block', marginBottom: 3 }}>Upload signature (PNG / JPG)</label>
+                    <Label className="mb-1.5 block text-[0.78rem]">Upload signature (PNG / JPG)</Label>
                     <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
                       onChange={e => {
                         const file = e.target.files?.[0];
@@ -698,11 +708,11 @@ export default function PrintSettings() {
             ].map(({ key, label, def }) => (
               <div key={key} style={{ display: 'grid', gridTemplateColumns: '1fr 130px', gap: '0.5rem', alignItems: 'center', marginBottom: 6 }}>
                 <span style={{ fontSize: '0.82rem' }}>{label}</span>
-                <input type="text" className="form-input"
+                <Input type="text"
                   value={settings.customPrefixes?.[key] || ''}
                   onChange={e => set({ customPrefixes: { ...(settings.customPrefixes || {}), [key]: e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 8) } })}
                   placeholder={def} maxLength={8}
-                  style={{ fontSize: '0.8rem', padding: '0.3rem 0.5rem' }} />
+                  className="h-8 text-[0.8rem]" />
               </div>
             ))}
           </SettingGroup>
@@ -757,10 +767,10 @@ export default function PrintSettings() {
                     <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
                       <img src={settings.letterheadImage} alt="letterhead" style={{ maxHeight: 100, maxWidth: '100%' }} />
                     </div>
-                    <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                    <Button type="button" variant="outline" size="sm"
                       onClick={() => set({ letterheadImage: '' })}>
                       Remove letterhead
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
@@ -772,7 +782,7 @@ export default function PrintSettings() {
                     <div style={{ padding: '0.5rem 0.75rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 6, fontSize: '0.78rem', marginBottom: '0.6rem' }}>
                       ⚠ Letterhead is enabled but no image is uploaded yet. Upload a PNG or JPG below (A4 recommended, max 3 MB) — the toggle does nothing until an image is set.
                     </div>
-                    <label style={{ fontSize: '0.78rem', display: 'block', marginBottom: 3 }}>Upload letterhead (PNG / JPG, A4 recommended)</label>
+                    <Label className="mb-1.5 block text-[0.78rem]">Upload letterhead (PNG / JPG, A4 recommended)</Label>
                     <input type="file" accept="image/png,image/jpeg,image/webp"
                       onChange={e => {
                         const file = e.target.files?.[0];
@@ -861,14 +871,14 @@ export default function PrintSettings() {
             <ColorRow label="Divider lines" value={settings.pdfDividerColor || '#334155'} onChange={v => set({ pdfDividerColor: v })}
               hint="Hairlines between sections + table row borders." />
             <div style={{ gridColumn: '1 / -1' }}>
-              <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.35rem 0.75rem' }}
+              <Button type="button" variant="outline" size="sm"
                 onClick={() => set({
                   pdfPrimaryText: '#0f172a', pdfMutedText: '#334155',
                   pdfAccent: '#1e40af', pdfAccentText: '#ffffff',
                   pdfHeaderBg: '#f8fafc', pdfDividerColor: '#334155',
                 })}>
                 Reset colours to defaults
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -888,8 +898,8 @@ export default function PrintSettings() {
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
           {Object.entries(BUSINESS_PRESETS).map(([key, preset]) => (
-            <button key={key} type="button" className="btn btn-secondary"
-              style={{ fontSize: '0.8rem', padding: '0.6rem', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', gap: '3px' }}
+            <Button key={key} type="button" variant="outline"
+              className="h-auto flex-col items-start gap-[3px] whitespace-normal p-2.5 text-left text-[0.8rem]"
               onClick={() => {
                 if (!confirm(`Apply "${preset.label}" preset? This will overwrite ${Object.keys(preset.patch).length} settings.`)) return;
                 const next = applyBusinessPreset(settings, key);
@@ -899,7 +909,7 @@ export default function PrintSettings() {
               }}>
               <strong>{preset.label}</strong>
               <span style={{ fontSize: '0.7rem', opacity: 0.75 }}>{preset.hint}</span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -996,8 +1006,8 @@ export default function PrintSettings() {
         {!settings.watermarkEnabled && settings.watermarkUseCustomText && (
           <div style={{ padding: '0.5rem 0.75rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 6, fontSize: '0.78rem', marginBottom: '0.6rem' }}>
             ⚠ The master "Show watermark" toggle is OFF. Turning it on now so your custom text actually renders on invoices.
-            <button type="button" className="btn btn-primary" style={{ marginLeft: '0.5rem', fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
-              onClick={() => set({ watermarkEnabled: true })}>Turn on now</button>
+            <Button type="button" size="sm" className="ml-2"
+              onClick={() => set({ watermarkEnabled: true })}>Turn on now</Button>
           </div>
         )}
         <ToggleRow label="Use custom text (overrides preset)" value={settings.watermarkUseCustomText}
@@ -1169,7 +1179,8 @@ export default function PrintSettings() {
 
       {/* Hidden preview for the actual test-print rendering */}
       {showTestPreview && null}
-    </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -1190,25 +1201,26 @@ function SettingGroup({ title, children }) {
 
 function ToggleRow({ label, value, onChange, hint }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer', fontSize: '0.82rem' }}>
-      <input type="checkbox" checked={!!value} onChange={e => onChange(e.target.checked)}
-        style={{ marginTop: 2, accentColor: 'var(--primary)' }} />
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.82rem' }}>
+      <Switch checked={!!value} onCheckedChange={onChange} className="mt-0.5" />
       <span style={{ flex: 1 }}>
         <span style={{ fontWeight: 600 }}>{label}</span>
         {hint && <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>{hint}</span>}
       </span>
-    </label>
+    </div>
   );
 }
 
 function SelectRow({ label, value, onChange, options, hint }) {
   return (
     <div>
-      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 3 }}>{label}</label>
-      <select className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem 0.55rem' }}
-        value={value} onChange={e => onChange(e.target.value)}>
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
+      <Label className="mb-1.5 block text-[0.82rem]">{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {options.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+        </SelectContent>
+      </Select>
       {hint && <p style={{ margin: '3px 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{hint}</p>}
     </div>
   );
@@ -1220,25 +1232,25 @@ function CustomListEditor({ values, onChange, placeholder }) {
     <div>
       <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
         {(values || []).map((v, i) => (
-          <span key={i} style={{ background: 'var(--primary)', color: '#fff', padding: '0.15rem 0.5rem', borderRadius: 12, fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <Badge key={i} className="gap-1">
             {v}%
             <button type="button" onClick={() => onChange(values.filter((_, j) => j !== i))}
-              style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: 0, fontSize: '0.85rem', lineHeight: 1 }}>×</button>
-          </span>
+              className="cursor-pointer border-0 bg-transparent p-0 text-[0.85rem] leading-none text-primary-foreground">×</button>
+          </Badge>
         ))}
       </div>
       <div style={{ display: 'flex', gap: '0.35rem' }}>
-        <input type="text" value={input} onChange={e => setInput(e.target.value)}
+        <Input type="text" value={input} onChange={e => setInput(e.target.value)}
           placeholder={placeholder}
-          className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem 0.55rem', flex: 1 }} />
-        <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
+          className="flex-1 text-[0.82rem]" />
+        <Button type="button" variant="outline" size="sm"
           onClick={() => {
             const parsed = input.split(',').map(s => parseFloat(s.trim())).filter(n => Number.isFinite(n) && n >= 0 && n <= 100);
             if (parsed.length === 0) return;
             const merged = Array.from(new Set([...(values || []), ...parsed])).sort((a, b) => a - b);
             onChange(merged);
             setInput('');
-          }}>Add</button>
+          }}>Add</Button>
       </div>
     </div>
   );
@@ -1250,29 +1262,28 @@ function ExtraFieldsEditor({ fields, onChange }) {
     <div>
       {(fields || []).map((f, i) => (
         <div key={i} style={{ display: 'flex', gap: '0.35rem', marginBottom: '0.35rem' }}>
-          <input type="text" value={f.label} className="form-input"
-            style={{ fontSize: '0.82rem', padding: '0.35rem', flex: 1 }}
+          <Input type="text" value={f.label} className="flex-1 text-[0.82rem]"
             onChange={e => {
               const next = [...fields];
               next[i] = { ...next[i], label: e.target.value };
               onChange(next);
             }} />
-          <button type="button" className="icon-btn icon-btn-red"
+          <Button type="button" variant="ghost" size="icon" className="size-7 text-red-600"
             onClick={() => onChange(fields.filter((_, j) => j !== i))}
-            title="Remove"><Trash2 size={14} /></button>
+            title="Remove"><Trash2 className="size-4" /></Button>
         </div>
       ))}
       {(fields || []).length < 5 && (
         <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.35rem' }}>
-          <input type="text" value={label} onChange={e => setLabel(e.target.value)}
+          <Input type="text" value={label} onChange={e => setLabel(e.target.value)}
             placeholder="e.g. PO Reference"
-            className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem', flex: 1 }} />
-          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
+            className="flex-1 text-[0.82rem]" />
+          <Button type="button" variant="outline" size="sm"
             onClick={() => {
               if (!label.trim()) return;
               onChange([...(fields || []), { label: label.trim(), value: '' }]);
               setLabel('');
-            }}>Add field</button>
+            }}>Add field</Button>
         </div>
       )}
     </div>
@@ -1286,25 +1297,25 @@ function SavedTemplatesEditor({ templates, onChange, currentSettings, onLoad }) 
       {(templates || []).map((tpl, i) => (
         <div key={i} style={{ display: 'flex', gap: '0.35rem', marginBottom: '0.35rem', alignItems: 'center', padding: '0.4rem', background: 'var(--card)', borderRadius: 5 }}>
           <span style={{ flex: 1, fontSize: '0.82rem', fontWeight: 600 }}>{tpl.name}</span>
-          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
-            onClick={() => onLoad(tpl)}>Load</button>
-          <button type="button" className="icon-btn icon-btn-red"
-            onClick={() => onChange(templates.filter((_, j) => j !== i))}><Trash2 size={13} /></button>
+          <Button type="button" variant="outline" size="sm"
+            onClick={() => onLoad(tpl)}>Load</Button>
+          <Button type="button" variant="ghost" size="icon" className="size-7 text-red-600"
+            onClick={() => onChange(templates.filter((_, j) => j !== i))}><Trash2 className="size-4" /></Button>
         </div>
       ))}
       <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.5rem' }}>
-        <input type="text" value={name} onChange={e => setName(e.target.value)}
+        <Input type="text" value={name} onChange={e => setName(e.target.value)}
           placeholder="Template name (e.g. Retail v1)"
-          className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem', flex: 1 }} />
-        <button type="button" className="btn btn-primary" style={{ fontSize: '0.78rem' }}
+          className="flex-1 text-[0.82rem]" />
+        <Button type="button" size="sm"
           onClick={() => {
             if (!name.trim()) return;
             onChange([...(templates || []), { name: name.trim(), settings: { ...currentSettings } }]);
             setName('');
             toast(`Saved template "${name.trim()}"`, 'success');
           }}>
-          <SaveIcon size={13} /> Save current as template
-        </button>
+          <SaveIcon className="size-4" /> Save current as template
+        </Button>
       </div>
     </div>
   );
@@ -1313,12 +1324,12 @@ function SavedTemplatesEditor({ templates, onChange, currentSettings, onLoad }) 
 function ColorRow({ label, value, onChange, hint }) {
   return (
     <div>
-      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 4 }}>{label}</label>
+      <Label className="mb-1 block text-[0.75rem]">{label}</Label>
       <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
         <input type="color" value={value} onChange={e => onChange(e.target.value)}
           style={{ width: 42, height: 32, padding: 0, border: '1px solid var(--border)', borderRadius: 4, cursor: 'pointer' }} />
-        <input type="text" value={value} onChange={e => onChange(e.target.value)}
-          className="form-input" style={{ fontSize: '0.8rem', padding: '0.3rem 0.4rem', fontFamily: 'monospace' }}
+        <Input type="text" value={value} onChange={e => onChange(e.target.value)}
+          className="font-mono text-[0.8rem]"
           placeholder="#000000" />
       </div>
       {hint && <p style={{ margin: '3px 0 0', fontSize: '0.68rem', color: 'var(--text-muted)' }}>{hint}</p>}
@@ -1329,11 +1340,11 @@ function ColorRow({ label, value, onChange, hint }) {
 function NumInput({ label, value, onChange, min = 0, max = 100 }) {
   return (
     <div>
-      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 2 }}>{label}</label>
-      <input type="number" min={min} max={max} step="0.5"
+      <Label className="mb-1 block text-[0.75rem]">{label}</Label>
+      <Input type="number" min={min} max={max} step="0.5"
         value={value ?? 0}
         onChange={e => onChange(parseFloat(e.target.value) || 0)}
-        className="form-input" style={{ fontSize: '0.8rem', padding: '0.3rem 0.4rem', width: '100%' }} />
+        className="w-full text-[0.8rem]" />
     </div>
   );
 }
@@ -1341,8 +1352,8 @@ function NumInput({ label, value, onChange, min = 0, max = 100 }) {
 function TextRow({ label, value, onChange, hint, placeholder }) {
   return (
     <div>
-      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 3 }}>{label}</label>
-      <input type="text" className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem 0.55rem' }}
+      <Label className="mb-1.5 block text-[0.82rem]">{label}</Label>
+      <Input type="text" className="text-[0.82rem]"
         value={value || ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
       {hint && <p style={{ margin: '3px 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{hint}</p>}
     </div>

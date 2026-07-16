@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
 import { getCountryConfig, getStatesForCountry, validateTaxId, detectCountryFromBrowser, getCountriesForRegion, PAPER_SIZES } from '../utils';
 import { getRegionMode } from '../store';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function ClientModal({ show, onClose, onSave, client, isEditing, defaultCountry }) {
   // Country defaults: explicit prop (active business profile) → browser locale → 'India'.
@@ -53,56 +57,61 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content" style={{ maxWidth: '520px' }}>
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="section-title" style={{ margin: 0 }}>{isEditing ? 'Edit Client' : 'Add New Client'}</h3>
-          <button type="button" className="icon-btn" onClick={onClose} title="Close"><X size={18} /></button>
-        </div>
+    <Dialog open={show} onOpenChange={o => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle>{isEditing ? 'Edit Client' : 'Add New Client'}</DialogTitle>
+        </DialogHeader>
         <div className="grid grid-cols-2 gap-4">
-          <div className="form-group" style={{ gridColumn: 'span 2' }}>
-            <label className="form-label">Client / Business Name *</label>
-            <input type="text" className="form-input" value={form.name} onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))} placeholder="e.g. Acme Corp" />
+          <div className="col-span-2">
+            <Label className="mb-1.5 block">Client / Business Name *</Label>
+            <Input type="text" value={form.name} onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))} placeholder="e.g. Acme Corp" />
           </div>
-          <div className="form-group" style={{ gridColumn: 'span 2' }}>
-            <label className="form-label">Address</label>
-            <input type="text" className="form-input" value={form.address} onChange={e => setForm(prev => ({ ...prev, address: e.target.value }))} placeholder="Street address, locality" />
+          <div className="col-span-2">
+            <Label className="mb-1.5 block">Address</Label>
+            <Input type="text" value={form.address} onChange={e => setForm(prev => ({ ...prev, address: e.target.value }))} placeholder="Street address, locality" />
           </div>
-          <div className="form-group">
-            <label className="form-label">Country</label>
-            <select className="form-input" value={form.country} onChange={e => setForm(prev => ({ ...prev, country: e.target.value, state: '' }))}>
-              {(() => {
-                const visible = getCountriesForRegion(getRegionMode());
-                const out = [];
-                if (form.country && !visible.some(c => c.name === form.country)) {
-                  out.push(<option key={form.country} value={form.country}>{form.country}</option>);
-                }
-                return out.concat(visible.map(c => <option key={c.code} value={c.name}>{c.name}</option>));
-              })()}
-            </select>
+          <div>
+            <Label className="mb-1.5 block">Country</Label>
+            <Select value={form.country} onValueChange={v => setForm(prev => ({ ...prev, country: v, state: '' }))}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(() => {
+                  const visible = getCountriesForRegion(getRegionMode());
+                  const out = [];
+                  if (form.country && !visible.some(c => c.name === form.country)) {
+                    out.push(<SelectItem key={form.country} value={form.country}>{form.country}</SelectItem>);
+                  }
+                  return out.concat(visible.map(c => <SelectItem key={c.code} value={c.name}>{c.name}</SelectItem>));
+                })()}
+              </SelectContent>
+            </Select>
           </div>
-          <div className="form-group">
-            <label className="form-label">City</label>
-            <input type="text" className="form-input" value={form.city} onChange={e => setForm(prev => ({ ...prev, city: e.target.value }))} placeholder="e.g. Mumbai" />
+          <div>
+            <Label className="mb-1.5 block">City</Label>
+            <Input type="text" value={form.city} onChange={e => setForm(prev => ({ ...prev, city: e.target.value }))} placeholder="e.g. Mumbai" />
           </div>
-          <div className="form-group">
-            <label className="form-label">{cc.postalLabel}</label>
-            <input type="text" className="form-input" value={form.pin} onChange={e => setForm(prev => ({ ...prev, pin: e.target.value }))} placeholder={cc.postalLabel} />
+          <div>
+            <Label className="mb-1.5 block">{cc.postalLabel}</Label>
+            <Input type="text" value={form.pin} onChange={e => setForm(prev => ({ ...prev, pin: e.target.value }))} placeholder={cc.postalLabel} />
           </div>
-          <div className="form-group">
-            <label className="form-label">{cc.stateLabel}</label>
+          <div>
+            <Label className="mb-1.5 block">{cc.stateLabel}</Label>
             {stateOptions.length > 0 ? (
-              <select className="form-input" value={form.state} onChange={e => setForm(prev => ({ ...prev, state: e.target.value }))}>
-                <option value="">Select {cc.stateLabel}</option>
-                {stateOptions.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              <Select value={form.state || '__none__'} onValueChange={v => setForm(prev => ({ ...prev, state: v === '__none__' ? '' : v }))}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Select {cc.stateLabel}</SelectItem>
+                  {stateOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
             ) : (
-              <input type="text" className="form-input" value={form.state} onChange={e => setForm(prev => ({ ...prev, state: e.target.value }))} placeholder={cc.stateLabel} />
+              <Input type="text" value={form.state} onChange={e => setForm(prev => ({ ...prev, state: e.target.value }))} placeholder={cc.stateLabel} />
             )}
           </div>
-          <div className="form-group">
-            <label className="form-label">{cc.taxIdLabel}</label>
-            <input type="text" className="form-input"
+          <div>
+            <Label className="mb-1.5 block">{cc.taxIdLabel}</Label>
+            <Input type="text"
               style={taxIdWarning ? { borderColor: '#f59e0b' } : undefined}
               value={form.gstin}
               onChange={e => { setForm(prev => ({ ...prev, gstin: e.target.value.toUpperCase() })); if (taxIdWarning) setTaxIdWarning(''); }}
@@ -110,16 +119,16 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
               placeholder={cc.taxIdPlaceholder} maxLength={20} />
             {taxIdWarning && <small style={{ color: '#d97706', fontSize: '0.7rem', display: 'block', marginTop: '0.2rem' }}>⚠ {taxIdWarning}</small>}
           </div>
-          <div className="form-group">
-            <label className="form-label">Email</label>
-            <input type="email" className="form-input" value={form.email} onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))} placeholder="client@example.com" />
+          <div>
+            <Label className="mb-1.5 block">Email</Label>
+            <Input type="email" value={form.email} onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))} placeholder="client@example.com" />
           </div>
-          <div className="form-group">
-            <label className="form-label">Phone</label>
-            <input type="tel" className="form-input" value={form.phone} onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))} placeholder="+91 98765 43210" />
+          <div>
+            <Label className="mb-1.5 block">Phone</Label>
+            <Input type="tel" value={form.phone} onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))} placeholder="+91 98765 43210" />
           </div>
           {form.country === 'India' && (
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <div className="col-span-2">
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', cursor: 'pointer' }}>
                 <input type="checkbox" checked={!!form.isSEZ}
                   onChange={e => setForm(prev => ({ ...prev, isSEZ: e.target.checked }))}
@@ -132,7 +141,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
           {/* v1.9.1 — per-client print preferences. All optional; leave blank
               to use the app-wide defaults from Settings. When set, they
               auto-apply the next time an invoice is created for this client. */}
-          <div className="form-group" style={{ gridColumn: 'span 2', paddingTop: '0.5rem', borderTop: '1px solid var(--border)', marginTop: '0.5rem' }}>
+          <div className="col-span-2" style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--border)', marginTop: '0.5rem' }}>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
               Print preferences (optional)
             </div>
@@ -141,30 +150,34 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>Preferred paper size</label>
-                <select className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
-                  value={form.preferredPaperSize}
-                  onChange={e => setForm(prev => ({ ...prev, preferredPaperSize: e.target.value }))}>
-                  <option value="">Use app default</option>
-                  {Object.entries(PAPER_SIZES).map(([key, ps]) => (
-                    <option key={key} value={key}>{ps.label}</option>
-                  ))}
-                </select>
+                <Label className="mb-1.5 block">Preferred paper size</Label>
+                <Select value={form.preferredPaperSize || '__default__'}
+                  onValueChange={v => setForm(prev => ({ ...prev, preferredPaperSize: v === '__default__' ? '' : v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__default__">Use app default</SelectItem>
+                    {Object.entries(PAPER_SIZES).map(([key, ps]) => (
+                      <SelectItem key={key} value={key}>{ps.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>Preferred currency</label>
-                <select className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
-                  value={form.preferredCurrency}
-                  onChange={e => setForm(prev => ({ ...prev, preferredCurrency: e.target.value }))}>
-                  <option value="">Use invoice default</option>
-                  <option value="INR">INR (₹)</option>
-                  <option value="USD">USD ($)</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                  <option value="AED">AED (د.إ)</option>
-                  <option value="SGD">SGD (S$)</option>
-                  <option value="AUD">AUD (A$)</option>
-                </select>
+                <Label className="mb-1.5 block">Preferred currency</Label>
+                <Select value={form.preferredCurrency || '__default__'}
+                  onValueChange={v => setForm(prev => ({ ...prev, preferredCurrency: v === '__default__' ? '' : v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__default__">Use invoice default</SelectItem>
+                    <SelectItem value="INR">INR (₹)</SelectItem>
+                    <SelectItem value="USD">USD ($)</SelectItem>
+                    <SelectItem value="EUR">EUR (€)</SelectItem>
+                    <SelectItem value="GBP">GBP (£)</SelectItem>
+                    <SelectItem value="AED">AED (د.إ)</SelectItem>
+                    <SelectItem value="SGD">SGD (S$)</SelectItem>
+                    <SelectItem value="AUD">AUD (A$)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <label style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', cursor: 'pointer', marginTop: '0.2rem' }}>
                 <input type="checkbox" checked={!!form.autoPrint}
@@ -175,11 +188,11 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
             </div>
           </div>
         </div>
-        <div className="flex gap-2 justify-end mt-4">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="button" className="btn btn-primary" onClick={handleSave}>{isEditing ? 'Update Client' : 'Save Client'}</button>
-        </div>
-      </div>
-    </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleSave}>{isEditing ? 'Update Client' : 'Save Client'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
