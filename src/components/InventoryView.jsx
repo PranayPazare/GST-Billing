@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { confirm } from '@/components/ui/confirm';
 
 const emptyForm = {
   name: '', hsn: '', rate: '', taxPercent: '', unit: 'Nos', stock: '', description: '', barcode: '',
@@ -191,7 +192,7 @@ export default function InventoryView() {
   };
 
   const handleDelete = async (id) => {
-    if (confirm('Delete this product? This cannot be undone.')) {
+    if (await confirm({ description: 'Delete this product? This cannot be undone.', confirmText: 'Delete', variant: 'destructive' })) {
       try {
         await deleteProduct(id);
         toast('Product deleted', 'success');
@@ -228,7 +229,7 @@ export default function InventoryView() {
   };
 
   const handleDeleteBatch = async (id) => {
-    if (confirm('Delete this batch?')) {
+    if (await confirm({ description: 'Delete this batch?', confirmText: 'Delete', variant: 'destructive' })) {
       try { await deleteBatch(id); toast('Batch deleted', 'success'); loadAll(); }
       catch { toast('Failed to delete batch', 'error'); }
     }

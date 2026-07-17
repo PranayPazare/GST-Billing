@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { confirm } from '@/components/ui/confirm';
 
 const emptyForm = { name: '', sac: '', charge: '', taxPercent: '', unit: 'Nos', description: '' };
 
@@ -69,7 +70,7 @@ export default function ServicesView() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Delete this service?')) return;
+    if (!(await confirm({ description: 'Delete this service?', confirmText: 'Delete', variant: 'destructive' }))) return;
     try { await deleteService(id); toast('Service deleted', 'success'); load(); }
     catch { toast('Failed to delete', 'error'); }
   };

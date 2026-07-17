@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { confirm } from '@/components/ui/confirm';
 
 // Rich text editor component that works with contentEditable properly
 function RichEditor({ value, onChange, placeholder, toolbar = false }) {
@@ -1114,8 +1115,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     handleItemChange(itemId, 'unit', trimmed);
   }, [handleItemChange]);
 
-  const handleRemoveCustomUnit = useCallback((label) => {
-    if (!confirm(`Remove custom unit "${label}"? Existing invoices keep this label, but it will no longer appear in dropdowns.`)) return;
+  const handleRemoveCustomUnit = useCallback(async (label) => {
+    if (!(await confirm({ description: `Remove custom unit "${label}"? Existing invoices keep this label, but it will no longer appear in dropdowns.`, confirmText: 'Remove', variant: 'destructive' }))) return;
     removeCustomUnit(label);
     setUnits(getAllUnits());
     toast(`Removed custom unit "${label}"`, 'success');
@@ -3193,9 +3194,12 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <Label className="mb-1.5 block">Insert preset (by business type)</Label>
                 <select className="form-input" defaultValue=""
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    const preset = TERMS_PRESETS.find(p => p.id === e.target.value);
+                  onChange={async (e) => {
+                    // Capture the <select> node before any await — after the
+                    // async confirm() resolves we still need to reset its value.
+                    const selectEl = e.target;
+                    if (!selectEl.value) return;
+                    const preset = TERMS_PRESETS.find(p => p.id === selectEl.value);
                     if (!preset) return;
                     // P2 #33 — "never ask again" via sessionStorage flag.
                     // Users iterating through 3 presets to compare shouldn't
@@ -3204,14 +3208,18 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     if (customTerms && customTerms.replace(/<[^>]*>/g, '').trim()) {
                       const skipConfirm = sessionStorage.getItem('gst_termsPresetConfirmed') === '1';
                       if (!skipConfirm) {
-                        const proceed = confirm('Replace your current Terms with this preset? Your existing text will be lost.\n\n(This confirmation is shown once per session — subsequent preset swaps will happen silently.)');
-                        if (!proceed) { e.target.value = ''; return; }
+                        const proceed = await confirm({
+                          description: 'Replace your current Terms with this preset? Your existing text will be lost.\n\n(This confirmation is shown once per session — subsequent preset swaps will happen silently.)',
+                          confirmText: 'Replace',
+                          variant: 'destructive',
+                        });
+                        if (!proceed) { selectEl.value = ''; return; }
                         try { sessionStorage.setItem('gst_termsPresetConfirmed', '1'); } catch { /* ignore */ }
                       }
                     }
                     setCustomTerms(preset.body);
                     setSelectedTermsId('');
-                    e.target.value = '';
+                    selectEl.value = '';
                     if (preset.body) toast(`Inserted "${preset.label}" preset`, 'success');
                   }}>
                   <option value="">— Pick a business type —</option>

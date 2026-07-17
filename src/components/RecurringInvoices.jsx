@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { confirm } from '@/components/ui/confirm';
 
 const FREQUENCIES = [
   { value: 'weekly', label: 'Weekly' },
@@ -129,7 +130,7 @@ export default function RecurringInvoices() {
   };
 
   const handleDelete = async (id) => {
-    if (confirm('Delete this recurring invoice template?')) {
+    if (await confirm({ description: 'Delete this recurring invoice template?', confirmText: 'Delete', variant: 'destructive' })) {
       try { await deleteRecurring(id); toast('Deleted', 'success'); load(); }
       catch { toast('Failed to delete', 'error'); }
     }

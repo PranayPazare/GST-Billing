@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { confirm } from '@/components/ui/confirm';
 
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -110,7 +111,7 @@ export default function SupplierPayments() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Delete this payment record?')) return;
+    if (!(await confirm({ description: 'Delete this payment record?', confirmText: 'Delete', variant: 'destructive' }))) return;
     try { await deleteSupplierPayment(id); toast('Payment deleted', 'success'); load(); }
     catch { toast('Failed to delete', 'error'); }
   };

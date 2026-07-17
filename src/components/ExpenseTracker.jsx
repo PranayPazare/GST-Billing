@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { confirm } from '@/components/ui/confirm';
 
 // Each category is tagged with its ITR (Income Tax Return) head so the
 // v1.7.0+ ITR Filing Summary can auto-aggregate expenses under the correct
@@ -173,7 +174,7 @@ export default function ExpenseTracker() {
   };
 
   const handleDelete = async (id) => {
-    if (confirm('Delete this expense?')) {
+    if (await confirm({ description: 'Delete this expense?', confirmText: 'Delete', variant: 'destructive' })) {
       try {
         await deleteExpense(id);
         toast('Expense deleted', 'success');

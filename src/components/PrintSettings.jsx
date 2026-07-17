@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { confirm } from '@/components/ui/confirm';
 
 // v1.9.9 — Visual design presets. Each is a starting point that flips
 // the pdfTemplate + color palette + thermal typography + a couple of
@@ -900,9 +901,9 @@ export default function PrintSettings() {
           {Object.entries(BUSINESS_PRESETS).map(([key, preset]) => (
             <Button key={key} type="button" variant="outline"
               className="h-auto flex-col items-start gap-[3px] whitespace-normal p-2.5 text-left text-[0.8rem]"
-              onClick={() => {
+              onClick={async () => {
                 const modMsg = preset.enableModules?.length ? ` and enable ${preset.enableModules.length} modules` : '';
-                if (!confirm(`Apply "${preset.label}" preset? This will overwrite ${Object.keys(preset.patch).length} settings${modMsg}.`)) return;
+                if (!(await confirm({ description: `Apply "${preset.label}" preset? This will overwrite ${Object.keys(preset.patch).length} settings${modMsg}.`, confirmText: 'Apply' }))) return;
                 const next = applyBusinessPreset(settings, key);
                 setSettings(next);
                 savePrintSettings(next);
@@ -1067,8 +1068,8 @@ export default function PrintSettings() {
           templates={settings.savedTemplates || []}
           onChange={v => set({ savedTemplates: v })}
           currentSettings={settings}
-          onLoad={(tpl) => {
-            if (!confirm(`Load template "${tpl.name}"? This will overwrite your current settings.`)) return;
+          onLoad={async (tpl) => {
+            if (!(await confirm({ description: `Load template "${tpl.name}"? This will overwrite your current settings.`, confirmText: 'Load' }))) return;
             setSettings(tpl.settings);
             savePrintSettings(tpl.settings);
             toast(`Loaded "${tpl.name}"`, 'success');

@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { DatePicker } from '@/components/ui/date-picker';
+import { confirm } from '@/components/ui/confirm';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const emptyPurchaseForm = { date: todayIso(), supplierName: '', description: '', quantity: '', amount: '', reason: '' };
@@ -185,7 +186,7 @@ export default function ReturnsView() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Delete this return record? (Stock already restored is not reversed.)')) return;
+    if (!(await confirm({ description: 'Delete this return record? (Stock already restored is not reversed.)', confirmText: 'Delete', variant: 'destructive' }))) return;
     try { await deleteReturn(id); toast('Return deleted', 'success'); load(); }
     catch { toast('Failed to delete', 'error'); }
   };

@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { confirm } from '@/components/ui/confirm';
 
 const STATUS_COLORS = {
   unpaid: { label: 'Unpaid', color: '#f59e0b', bg: '#fffbeb' },
@@ -490,7 +491,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
   });
 
   const handleDeleteClient = async (id) => {
-    if (confirm('Remove this saved client?')) {
+    if (await confirm({ description: 'Remove this saved client?', confirmText: 'Remove', variant: 'destructive' })) {
       await deleteClient(id);
       toast('Client removed', 'success');
       loadData();
@@ -498,7 +499,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew }) {
   };
 
   const handleDeleteBill = async (id) => {
-    if (confirm('Delete this invoice? This cannot be undone.')) {
+    if (await confirm({ description: 'Delete this invoice? This cannot be undone.', confirmText: 'Delete', variant: 'destructive' })) {
       try { await deleteBill(id); toast('Invoice deleted', 'success'); loadData(); }
       catch { toast('Failed to delete', 'error'); }
     }
