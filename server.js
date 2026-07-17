@@ -71,7 +71,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '5mb' }));
 
 // Ensure data directory and sub-directories exist
-const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'batches'];
+const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'batches', 'services', 'returns', 'supplier_payments'];
 for (const dir of DIRS) {
   const dirPath = path.join(DATA_DIR, dir);
   if (!fs.existsSync(dirPath)) fs.mkdirSync(dirPath, { recursive: true });
@@ -517,6 +517,75 @@ app.delete('/api/purchases/:id', (req, res) => {
 });
 
 // ========================
+// SERVICES (pharmacy / service-management master — invoiceable line items)
+// ========================
+app.get('/api/services', (req, res) => {
+  const services = readAllFromDir('services');
+  services.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  res.json(services);
+});
+
+app.post('/api/services', (req, res) => {
+  const service = req.body;
+  if (!service.id) service.id = 'svc_' + Date.now();
+  const filePath = path.join(DATA_DIR, 'services', safeFileName(service.id) + '.json');
+  writeJSON(filePath, service);
+  res.json({ success: true, id: service.id });
+});
+
+app.delete('/api/services/:id', (req, res) => {
+  const filePath = path.join(DATA_DIR, 'services', safeFileName(req.params.id) + '.json');
+  deleteFile(filePath);
+  res.json({ success: true });
+});
+
+// ========================
+// RETURNS (sales credit notes + purchase/damaged returns)
+// ========================
+app.get('/api/returns', (req, res) => {
+  const returns = readAllFromDir('returns');
+  returns.sort((a, b) => new Date(b.date) - new Date(a.date));
+  res.json(returns);
+});
+
+app.post('/api/returns', (req, res) => {
+  const ret = req.body;
+  if (!ret.id) ret.id = 'ret_' + Date.now();
+  const filePath = path.join(DATA_DIR, 'returns', safeFileName(ret.id) + '.json');
+  writeJSON(filePath, ret);
+  res.json({ success: true, id: ret.id });
+});
+
+app.delete('/api/returns/:id', (req, res) => {
+  const filePath = path.join(DATA_DIR, 'returns', safeFileName(req.params.id) + '.json');
+  deleteFile(filePath);
+  res.json({ success: true });
+});
+
+// ========================
+// SUPPLIER PAYMENTS (payments recorded against manufacturers / suppliers)
+// ========================
+app.get('/api/supplier-payments', (req, res) => {
+  const payments = readAllFromDir('supplier_payments');
+  payments.sort((a, b) => new Date(b.date) - new Date(a.date));
+  res.json(payments);
+});
+
+app.post('/api/supplier-payments', (req, res) => {
+  const payment = req.body;
+  if (!payment.id) payment.id = 'spay_' + Date.now();
+  const filePath = path.join(DATA_DIR, 'supplier_payments', safeFileName(payment.id) + '.json');
+  writeJSON(filePath, payment);
+  res.json({ success: true, id: payment.id });
+});
+
+app.delete('/api/supplier-payments/:id', (req, res) => {
+  const filePath = path.join(DATA_DIR, 'supplier_payments', safeFileName(req.params.id) + '.json');
+  deleteFile(filePath);
+  res.json({ success: true });
+});
+
+// ========================
 // BUSINESS PROFILES (multi-business)
 // ========================
 app.get('/api/profiles', (req, res) => {
@@ -585,6 +654,9 @@ app.get('/api/export', (req, res) => {
     receipts: readAllFromDir('receipts'),
     profiles: readAllFromDir('profiles'),
     purchases: readAllFromDir('purchases'),
+    services: readAllFromDir('services'),
+    returns: readAllFromDir('returns'),
+    supplierPayments: readAllFromDir('supplier_payments'),
     meta: readJSON(META_PATH, {}),
     exportedAt: new Date().toISOString(),
   };
@@ -669,6 +741,27 @@ app.post('/api/import', (req, res) => {
     for (const pur of data.purchases) {
       if (pur.id) {
         writeJSON(path.join(DATA_DIR, 'purchases', safeFileName(pur.id) + '.json'), pur);
+      }
+    }
+  }
+  if (data.services && Array.isArray(data.services)) {
+    for (const svc of data.services) {
+      if (svc.id) {
+        writeJSON(path.join(DATA_DIR, 'services', safeFileName(svc.id) + '.json'), svc);
+      }
+    }
+  }
+  if (data.returns && Array.isArray(data.returns)) {
+    for (const ret of data.returns) {
+      if (ret.id) {
+        writeJSON(path.join(DATA_DIR, 'returns', safeFileName(ret.id) + '.json'), ret);
+      }
+    }
+  }
+  if (data.supplierPayments && Array.isArray(data.supplierPayments)) {
+    for (const spay of data.supplierPayments) {
+      if (spay.id) {
+        writeJSON(path.join(DATA_DIR, 'supplier_payments', safeFileName(spay.id) + '.json'), spay);
       }
     }
   }

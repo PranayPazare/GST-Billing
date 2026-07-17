@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, ChevronRight, Check } from 'lucide-react';
 import { getPrintSettings, savePrintSettings, BUSINESS_PRESETS, applyBusinessPreset } from '../utils/printSettings';
+import { getEnabledModules, setEnabledModules } from '../store';
 import { toast } from './Toast';
 import { Button } from '@/components/ui/button';
 
@@ -31,6 +32,14 @@ export default function SetupWizard({ onClose }) {
     if (selectedBiz) next = applyBusinessPreset(next, selectedBiz);
     if (paperSize) next.paperSize = paperSize;
     savePrintSettings(next);
+    // A chosen preset may also switch on feature modules (e.g. Pharmacy
+    // enables service billing, returns, supplier payments).
+    const presetMods = selectedBiz && BUSINESS_PRESETS[selectedBiz]?.enableModules;
+    if (presetMods?.length) {
+      const merged = { ...getEnabledModules() };
+      presetMods.forEach(m => { merged[m] = true; });
+      setEnabledModules(merged);
+    }
     toast('Setup complete! Your defaults are configured.', 'success');
     onClose();
   };

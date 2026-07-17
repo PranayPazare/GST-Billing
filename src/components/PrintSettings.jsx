@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Printer, TestTube, RotateCcw, Info, Save as SaveIcon, Trash2 } from 'lucide-react';
 import { toast } from './Toast';
 import InvoicePreview from './InvoicePreview';
-import { getProfile } from '../store';
+import { getProfile, getEnabledModules, setEnabledModules } from '../store';
 import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS } from '../utils/printSettings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -901,10 +901,18 @@ export default function PrintSettings() {
             <Button key={key} type="button" variant="outline"
               className="h-auto flex-col items-start gap-[3px] whitespace-normal p-2.5 text-left text-[0.8rem]"
               onClick={() => {
-                if (!confirm(`Apply "${preset.label}" preset? This will overwrite ${Object.keys(preset.patch).length} settings.`)) return;
+                const modMsg = preset.enableModules?.length ? ` and enable ${preset.enableModules.length} modules` : '';
+                if (!confirm(`Apply "${preset.label}" preset? This will overwrite ${Object.keys(preset.patch).length} settings${modMsg}.`)) return;
                 const next = applyBusinessPreset(settings, key);
                 setSettings(next);
                 savePrintSettings(next);
+                // Presets may also switch on feature modules (e.g. Pharmacy
+                // enables service billing, returns, supplier payments).
+                if (preset.enableModules?.length) {
+                  const merged = { ...getEnabledModules() };
+                  preset.enableModules.forEach(m => { merged[m] = true; });
+                  setEnabledModules(merged);
+                }
                 toast(`Applied "${preset.label}" preset`, 'success');
               }}>
               <strong>{preset.label}</strong>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense, Fragment } from 'react';
-import { Home, FileText, Settings, Plus, Users, Pill, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Leaf } from 'lucide-react';
+import { Home, FileText, Settings, Plus, Users, Pill, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Leaf, Stethoscope, Undo2, HandCoins } from 'lucide-react';
 import { getAllProfiles, saveProfile, getEnabledModules, getAllBills, getAllProducts, getStockAlertSettings, getAllClients, getAllBatches } from './store';
 import { isModuleEnabled, getUpcomingFilings } from './utils';
 // v1.10.4 — Route-level lazy loading. Prior App.jsx synchronously
@@ -31,6 +31,9 @@ const ReceiptVoucher = lazy(() => import('./components/ReceiptVoucher'));
 const GSTReturns = lazy(() => import('./components/GSTReturns'));
 const IncomeTax = lazy(() => import('./components/IncomeTax'));
 const PurchaseBills = lazy(() => import('./components/PurchaseBills'));
+const ServicesView = lazy(() => import('./components/ServicesView'));
+const ReturnsView = lazy(() => import('./components/ReturnsView'));
+const SupplierPayments = lazy(() => import('./components/SupplierPayments'));
 const UserGuideView = lazy(() => import('./components/UserGuideView'));
 import { getPrintSettings } from './utils/printSettings';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -66,7 +69,7 @@ function App() {
     try {
       const params = new URLSearchParams(window.location.search);
       const v = params.get('view');
-      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'recurring', 'receipts', 'reports', 'filing', 'incometax', 'guide', 'settings'];
+      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'recurring', 'receipts', 'services', 'returns', 'supplierPayments', 'reports', 'filing', 'incometax', 'guide', 'settings'];
       if (v && valid.includes(v)) {
         // Strip the query string so a refresh doesn't keep snapping back to
         // the shortcut target — only the *first* navigation honours it.
@@ -393,7 +396,7 @@ function App() {
   // If the user just disabled the module backing the current view, kick them to dashboard
   // so they don't land on an empty page after toggling.
   useEffect(() => {
-    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', reports: 'reports', filing: 'gstReturns' };
+    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', services: 'services', returns: 'returns', supplierPayments: 'supplierPayments', reports: 'reports', filing: 'gstReturns' };
     const moduleForView = map[currentView];
     if (moduleForView && !isModuleEnabled(moduleForView, enabledModules)) {
       setCurrentView('dashboard');
@@ -410,6 +413,9 @@ function App() {
     { id: 'purchases', icon: ShoppingCart, label: 'Purchases', module: 'purchases', group: 'Operations' },
     { id: 'recurring', icon: RefreshCw, label: 'Recurring', module: 'recurring', group: 'Operations' },
     { id: 'receipts', icon: Receipt, label: 'Receipts', module: 'receipts', group: 'Operations' },
+    { id: 'services', icon: Stethoscope, label: 'Services', module: 'services', group: 'Pharmacy' },
+    { id: 'returns', icon: Undo2, label: 'Returns', module: 'returns', group: 'Pharmacy' },
+    { id: 'supplierPayments', icon: HandCoins, label: 'Supplier Payments', module: 'supplierPayments', group: 'Pharmacy' },
     { id: 'reports', icon: BarChart3, label: 'Reports', module: 'reports', group: 'Reports & Tax' },
     { id: 'filing', icon: BookOpen, label: 'GST Returns', module: 'gstReturns', group: 'Reports & Tax' },
     { id: 'incometax', icon: Calculator, label: 'Income Tax', module: 'incomeTax', group: 'Reports & Tax' },
@@ -805,6 +811,15 @@ function App() {
         )}
         {currentView === 'receipts' && (
           <ReceiptVoucher />
+        )}
+        {currentView === 'services' && (
+          <ServicesView />
+        )}
+        {currentView === 'returns' && (
+          <ReturnsView />
+        )}
+        {currentView === 'supplierPayments' && (
+          <SupplierPayments />
         )}
         {currentView === 'reports' && (
           <ReportsView />

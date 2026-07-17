@@ -497,6 +497,23 @@ export const BUSINESS_PRESETS = {
       labelLanguage: 'en',
     },
   },
+  pharmacy: {
+    label: '💊 Pharmacy / Chemist',
+    hint: 'Thermal receipt · batch/expiry · services, returns & supplier payments on',
+    patch: {
+      pdfTemplate: 'modern',
+      fontSize: 'medium', fontWeight: 'bold', allCaps: false,
+      autoPrintOnSave: true,
+      showHSN: true, showRateLine: true, showAmountWords: true,
+      cutMark: true, feedLines: 2,
+      footerMessage: 'Get well soon! Keep this receipt for returns.',
+      labelLanguage: 'en',
+    },
+    // v1.11 — Pharmacy preset also switches on the pharmacy-specific
+    // modules (service billing, returns, supplier payments). Call sites
+    // that apply this preset merge these into the enabled-modules map.
+    enableModules: ['inventory', 'services', 'returns', 'supplierPayments', 'purchases'],
+  },
 };
 
 export function applyBusinessPreset(currentSettings, presetKey) {
