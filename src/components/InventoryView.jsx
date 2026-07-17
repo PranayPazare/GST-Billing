@@ -12,10 +12,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { confirm } from '@/components/ui/confirm';
 
 const emptyForm = {
   name: '', hsn: '', rate: '', taxPercent: '', unit: 'Nos', stock: '', description: '', barcode: '',
+  category: '', generic: '', packPerBox: '', discountPercent: '',
 };
+
+// Common pharmacy medicine categories (dosage forms). Free "Other" lets the
+// user type anything; the field is optional and never blocks a save.
+const MEDICINE_CATEGORIES = [
+  'Tablet', 'Capsule', 'Syrup', 'Suspension', 'Injection', 'Ointment', 'Cream',
+  'Gel', 'Drops', 'Inhaler', 'Powder', 'Sachet', 'Spray', 'Lotion', 'Suppository',
+  'Solution', 'Other',
+];
 
 const emptyBatch = { batchNo: '', expiryDate: '', mrp: '', qty: '', purchaseRate: '' };
 
@@ -132,7 +142,9 @@ export default function InventoryView() {
     ? products.filter(p =>
         (p.name || '').toLowerCase().includes(search.toLowerCase()) ||
         (p.hsn || '').toLowerCase().includes(search.toLowerCase()) ||
-        (p.barcode || '').toLowerCase().includes(search.toLowerCase())
+        (p.barcode || '').toLowerCase().includes(search.toLowerCase()) ||
+        (p.generic || '').toLowerCase().includes(search.toLowerCase()) ||
+        (p.category || '').toLowerCase().includes(search.toLowerCase())
       )
     : products;
 
@@ -143,6 +155,8 @@ export default function InventoryView() {
       name: product.name || '', hsn: product.hsn || '', rate: product.rate || '',
       taxPercent: product.taxPercent || '', unit: product.unit || 'Nos',
       stock: product.stock || '', description: product.description || '', barcode: product.barcode || '',
+      category: product.category || '', generic: product.generic || '',
+      packPerBox: product.packPerBox ?? '', discountPercent: product.discountPercent ?? '',
     });
     setEditingId(product.id);
     setShowForm(true);
@@ -163,6 +177,10 @@ export default function InventoryView() {
         unit: form.unit,
         stock: form.stock ? parseFloat(form.stock) : 0,
         description: form.description.trim(),
+        category: (form.category || '').trim(),
+        generic: (form.generic || '').trim(),
+        packPerBox: form.packPerBox ? parseFloat(form.packPerBox) : 0,
+        discountPercent: form.discountPercent ? parseFloat(form.discountPercent) : 0,
       };
       await saveProduct(product);
       toast(editingId ? 'Product updated' : 'Product added', 'success');
@@ -174,7 +192,7 @@ export default function InventoryView() {
   };
 
   const handleDelete = async (id) => {
-    if (confirm('Delete this product? This cannot be undone.')) {
+    if (await confirm({ description: 'Delete this product? This cannot be undone.', confirmText: 'Delete', variant: 'destructive' })) {
       try {
         await deleteProduct(id);
         toast('Product deleted', 'success');
@@ -211,7 +229,7 @@ export default function InventoryView() {
   };
 
   const handleDeleteBatch = async (id) => {
-    if (confirm('Delete this batch?')) {
+    if (await confirm({ description: 'Delete this batch?', confirmText: 'Delete', variant: 'destructive' })) {
       try { await deleteBatch(id); toast('Batch deleted', 'success'); loadAll(); }
       catch { toast('Failed to delete batch', 'error'); }
     }
@@ -402,8 +420,24 @@ export default function InventoryView() {
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <Label className="mb-1.5 block">Product / Service Name *</Label>
-              <Input value={form.name} onChange={e => updateField('name', e.target.value)} placeholder="e.g. Paracetamol 500mg" />
+              <Label className="mb-1.5 block">Brand / Product Name *</Label>
+              <Input value={form.name} onChange={e => updateField('name', e.target.value)} placeholder="e.g. Crocin 500mg" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Generic Name</Label>
+              <Input value={form.generic} onChange={e => updateField('generic', e.target.value)} placeholder="e.g. Paracetamol" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Category</Label>
+              <Select value={form.category || undefined} onValueChange={v => updateField('category', v)}>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  {form.category && !MEDICINE_CATEGORIES.includes(form.category) && (
+                    <SelectItem value={form.category}>{form.category}</SelectItem>
+                  )}
+                  {MEDICINE_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label className="mb-1.5 block">Barcode / SKU</Label>
@@ -436,6 +470,14 @@ export default function InventoryView() {
             <div>
               <Label className="mb-1.5 block">Stock (only if no batches)</Label>
               <Input type="number" min="0" value={form.stock} onChange={e => updateField('stock', e.target.value)} placeholder="0" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Leaf / Strip per Box</Label>
+              <Input type="number" min="0" value={form.packPerBox} onChange={e => updateField('packPerBox', e.target.value)} placeholder="e.g. 10" />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Default Discount %</Label>
+              <Input type="number" min="0" max="100" value={form.discountPercent} onChange={e => updateField('discountPercent', e.target.value)} placeholder="0" />
             </div>
             <div className="col-span-2">
               <Label className="mb-1.5 block">Description (optional)</Label>
@@ -475,9 +517,11 @@ export default function InventoryView() {
                   <TableRow>
                     <TableHead className="w-8"></TableHead>
                     <TableHead>Name</TableHead>
+                    <TableHead>Category</TableHead>
                     <TableHead>Barcode</TableHead>
                     <TableHead>HSN</TableHead>
                     <TableHead>GST %</TableHead>
+                    <TableHead>Disc %</TableHead>
                     <TableHead>Unit</TableHead>
                     <TableHead>Stock</TableHead>
                     <TableHead>Batches</TableHead>
@@ -500,10 +544,15 @@ export default function InventoryView() {
                               {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                             </Button>
                           </TableCell>
-                          <TableCell className="font-medium" title={product.description || ''}>{product.name}</TableCell>
+                          <TableCell className="font-medium" title={product.generic ? `Generic: ${product.generic}` : (product.description || '')}>
+                            {product.name}
+                            {product.generic && <span className="block text-xs text-muted-foreground">{product.generic}</span>}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{product.category || '-'}</TableCell>
                           <TableCell className="text-muted-foreground">{product.barcode || '-'}</TableCell>
                           <TableCell className="text-muted-foreground">{product.hsn || '-'}</TableCell>
                           <TableCell>{product.taxPercent ? `${product.taxPercent}%` : '-'}</TableCell>
+                          <TableCell className="text-muted-foreground">{product.discountPercent ? `${product.discountPercent}%` : '-'}</TableCell>
                           <TableCell className="text-muted-foreground">{product.unit || 'Nos'}</TableCell>
                           <TableCell>
                             {total <= 0 ? (
@@ -532,7 +581,7 @@ export default function InventoryView() {
                         </TableRow>
                         {isOpen && (
                           <TableRow className="bg-muted/40 hover:bg-muted/40">
-                            <TableCell colSpan={9}>
+                            <TableCell colSpan={11}>
                               <div className="p-1">
                                 <div className="mb-2 font-semibold">Batches &mdash; {product.name}</div>
                                 {bs.length === 0 ? (

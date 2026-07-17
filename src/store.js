@@ -291,6 +291,51 @@ export const deletePurchase = async (id) => {
   return apiFetch(`${API}/purchases/${encodeURIComponent(id)}`, { method: 'DELETE' });
 };
 
+// ---- Services (pharmacy / service-management master) ----
+export const getAllServices = async () => {
+  return apiFetch(`${API}/services`);
+};
+
+export const saveService = async (service) => {
+  const res = await apiFetch(`${API}/services`, { method: 'POST', body: JSON.stringify(service) });
+  if (res.id) service.id = res.id;
+  return service;
+};
+
+export const deleteService = async (id) => {
+  return apiFetch(`${API}/services/${encodeURIComponent(id)}`, { method: 'DELETE' });
+};
+
+// ---- Returns (sales credit notes + purchase / damaged returns) ----
+export const getAllReturns = async () => {
+  return apiFetch(`${API}/returns`);
+};
+
+export const saveReturn = async (ret) => {
+  const res = await apiFetch(`${API}/returns`, { method: 'POST', body: JSON.stringify(ret) });
+  if (res.id) ret.id = res.id;
+  return ret;
+};
+
+export const deleteReturn = async (id) => {
+  return apiFetch(`${API}/returns/${encodeURIComponent(id)}`, { method: 'DELETE' });
+};
+
+// ---- Supplier / Manufacturer payments ----
+export const getAllSupplierPayments = async () => {
+  return apiFetch(`${API}/supplier-payments`);
+};
+
+export const saveSupplierPayment = async (payment) => {
+  const res = await apiFetch(`${API}/supplier-payments`, { method: 'POST', body: JSON.stringify(payment) });
+  if (res.id) payment.id = res.id;
+  return payment;
+};
+
+export const deleteSupplierPayment = async (id) => {
+  return apiFetch(`${API}/supplier-payments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+};
+
 // ---- Recurring Invoices ----
 export const getAllRecurring = async () => {
   return apiFetch(`${API}/recurring`);

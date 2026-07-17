@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import DOMPurify from 'dompurify';
-import { numberToWords, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize } from '../utils';
+import { numberToWords, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount } from '../utils';
 import { getPrintSettings, getLabel } from '../utils/printSettings';
 
 const InvoicePreview = React.forwardRef(({ profile, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {} }, ref) => {
@@ -836,8 +836,14 @@ const InvoicePreview = React.forwardRef(({ profile, client, details, items, tota
         <tbody>
           {items.map((item, index) => {
             const lineAmount = item.quantity * item.rate;
-            const discount = item.discount || 0;
-            const grossAfterDiscount = lineAmount - discount;
+            // v1.11 — was `item.discount || 0`, which rendered a percent-type
+            // (or unit / with-tax) line discount as if it were a flat rupee
+            // amount, so the per-line DISC / AMOUNT / tax columns disagreed
+            // with the (correct) invoice totals. resolveLineDiscount() is the
+            // same helper the totals engine uses, honouring discountType +
+            // discountBase, so the line and the totals now always match.
+            const discount = resolveLineDiscount(item);
+            const grossAfterDiscount = Math.max(0, lineAmount - discount);
             const taxRate = item.taxPercent || 0;
             const isTaxInclusive = totals.taxInclusive;
             const afterDiscount = isTaxInclusive && showGST ? grossAfterDiscount / (1 + taxRate / 100) : grossAfterDiscount;

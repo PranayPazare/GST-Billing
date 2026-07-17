@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { confirm } from '@/components/ui/confirm';
 
 // v1.10.13 — `bg` values switched from opaque tints (#fffbeb / #f5f3ff /
 // etc.) to translucent alpha versions of the accent color. Reason:
@@ -282,7 +283,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
   }, [bills, search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo]);
 
   const handleDelete = async (bill) => {
-    if (confirm('Delete this invoice? This cannot be undone.')) {
+    if (await confirm({ description: 'Delete this invoice? This cannot be undone.', confirmText: 'Delete', variant: 'destructive' })) {
       try {
         // Restore stock for products used in this invoice
         if (bill.data?.items) {
@@ -353,7 +354,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
     const alreadyPaid = Number(bill.paidAmount) || 0;
     const outstanding = Math.max(0, billTotal - alreadyPaid);
     if (amount > outstanding + 0.01) {
-      const proceed = confirm(`This payment (${formatCurrency(amount, bill.currency)}) is more than the outstanding balance (${formatCurrency(outstanding, bill.currency)}). Record it as an overpayment anyway?`);
+      const proceed = await confirm({ description: `This payment (${formatCurrency(amount, bill.currency)}) is more than the outstanding balance (${formatCurrency(outstanding, bill.currency)}). Record it as an overpayment anyway?`, confirmText: 'Record' });
       if (!proceed) return;
     }
     const paymentEntry = {
@@ -415,7 +416,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
   // index directly. Modern rows still have ids for the receipt modal
   // to reference, but mutation is index-based.
   const deletePaymentAt = async (bill, idx) => {
-    if (!confirm('Delete this payment? The invoice will revert to unpaid/partial if the sum drops below the total.')) return;
+    if (!(await confirm({ description: 'Delete this payment? The invoice will revert to unpaid/partial if the sum drops below the total.', confirmText: 'Delete', variant: 'destructive' }))) return;
     const target = (bill.payments || [])[idx];
     const payments = (bill.payments || []).filter((_, i) => i !== idx);
     const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -467,7 +468,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
     const newTotal = othersSum + newAmount;
     const billTotal = Number(bill.totalAmount) || 0;
     if (newTotal > billTotal + 0.01) {
-      const ok = confirm(`This edit brings the total received (${formatCurrency(newTotal, bill.currency)}) above the invoice total (${formatCurrency(billTotal, bill.currency)}). Save as overpayment?`);
+      const ok = await confirm({ description: `This edit brings the total received (${formatCurrency(newTotal, bill.currency)}) above the invoice total (${formatCurrency(billTotal, bill.currency)}). Save as overpayment?`, confirmText: 'Save' });
       if (!ok) return;
     }
     const target = (bill.payments || [])[idx];
@@ -530,7 +531,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
   const bulkMarkStatus = async (newStatus) => {
     const sel = getSelectedBills();
     if (sel.length === 0) return;
-    if (!confirm(`Mark ${sel.length} invoice${sel.length !== 1 ? 's' : ''} as ${newStatus}?`)) return;
+    if (!(await confirm({ description: `Mark ${sel.length} invoice${sel.length !== 1 ? 's' : ''} as ${newStatus}?`, confirmText: 'Mark' }))) return;
     setBulkBusy(true);
     try {
       // Bulk mark-paid must push synthetic payments per bill so payment
@@ -566,7 +567,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
   const bulkDelete = async () => {
     const sel = getSelectedBills();
     if (sel.length === 0) return;
-    if (!confirm(`Delete ${sel.length} invoice${sel.length !== 1 ? 's' : ''}? This cannot be undone (the PDF copies in Saved Invoices/ stay).`)) return;
+    if (!(await confirm({ description: `Delete ${sel.length} invoice${sel.length !== 1 ? 's' : ''}? This cannot be undone (the PDF copies in Saved Invoices/ stay).`, confirmText: 'Delete', variant: 'destructive' }))) return;
     setBulkBusy(true);
     try {
       const results = await Promise.allSettled(sel.map(b => deleteBill(b.id)));
@@ -610,7 +611,7 @@ export default function Dashboard({ onNew, onEdit, onDuplicate, onConvert }) {
   const bulkExportPDF = async () => {
     const sel = getSelectedBills();
     if (sel.length === 0) return;
-    if (sel.length > 100 && !confirm(`Exporting ${sel.length} invoices as one PDF may take a minute and produce a large file. Continue?`)) return;
+    if (sel.length > 100 && !(await confirm({ description: `Exporting ${sel.length} invoices as one PDF may take a minute and produce a large file. Continue?`, confirmText: 'Continue' }))) return;
     setBulkBusy(true);
     try {
       const { jsPDF } = await import('jspdf');

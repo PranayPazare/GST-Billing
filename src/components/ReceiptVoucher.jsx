@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { confirm } from '@/components/ui/confirm';
 
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
 
@@ -207,7 +208,7 @@ export default function ReceiptVoucher() {
   };
 
   const handleDelete = async (id) => {
-    if (confirm('Delete this receipt?')) {
+    if (await confirm({ description: 'Delete this receipt?', confirmText: 'Delete', variant: 'destructive' })) {
       try { await deleteReceipt(id); toast('Deleted', 'success'); loadData(); }
       catch { toast('Failed to delete', 'error'); }
     }

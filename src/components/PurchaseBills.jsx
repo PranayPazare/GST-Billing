@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { confirm } from '@/components/ui/confirm';
 
 // v1.10.22 — Purchase-bill OCR modal. Lazy-loaded because tesseract.js is
 // ~2MB gzipped; we only pay the download cost when the user actually
@@ -205,7 +206,7 @@ export default function PurchaseBills() {
   };
 
   const handleDelete = async (id) => {
-    if (confirm('Delete this purchase bill?')) {
+    if (await confirm({ description: 'Delete this purchase bill?', confirmText: 'Delete', variant: 'destructive' })) {
       try {
         await deletePurchase(id);
         toast('Purchase deleted', 'success');

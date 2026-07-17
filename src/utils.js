@@ -950,6 +950,7 @@ export const BUILTIN_UNITS = [
   { label: 'Tonne',   uqc: 'TON', kind: 'goods' },
   { label: 'Ltr',     uqc: 'LTR', kind: 'goods' },
   { label: 'ml',      uqc: 'MLT', kind: 'goods' },
+  { label: 'mg',      uqc: 'MGS', kind: 'goods' }, // pharmacy — milligram
   { label: 'Mtr',     uqc: 'MTR', kind: 'goods' },
   { label: 'cm',      uqc: 'CMS', kind: 'goods' },
   { label: 'Ft',      uqc: 'FTS', kind: 'goods' },
@@ -967,6 +968,8 @@ export const BUILTIN_UNITS = [
   { label: 'Word',    uqc: 'OTH', kind: 'services' }, // translators / writers
   { label: 'Page',    uqc: 'OTH', kind: 'services' },
   { label: 'Box',     uqc: 'BOX', kind: 'goods' },
+  { label: 'Strip',   uqc: 'PAC', kind: 'goods' }, // pharmacy — blister strip
+  { label: 'pc',      uqc: 'PCS', kind: 'goods' }, // pharmacy — piece (loose tablet/unit)
   { label: 'Dozen',   uqc: 'DOZ', kind: 'goods' },
   { label: 'Pair',    uqc: 'PRS', kind: 'goods' },
   { label: 'Set',     uqc: 'SET', kind: 'goods' },
@@ -1199,6 +1202,16 @@ export const FEATURE_GROUPS = [
       { id: 'ewayBill',   label: 'E-Way Bill JSON export', nav: null, defaultOn: true, indiaOnly: true },
       { id: 'tdsTcs',     label: 'TDS / TCS on invoices', nav: null, defaultOn: false, indiaOnly: true },
       { id: 'incomeTax',  label: 'Income Tax Helper (regime calc + bank import)', nav: 'incometax', defaultOn: true, indiaOnly: true },
+    ],
+  },
+  {
+    id: 'pharmacy',
+    label: 'Pharmacy / Chemist',
+    description: 'Service billing, returns & credit notes, supplier payments',
+    modules: [
+      { id: 'services',         label: 'Service management (service invoices)', nav: 'services',         defaultOn: false },
+      { id: 'returns',          label: 'Return management (sales & purchase returns)', nav: 'returns',   defaultOn: false },
+      { id: 'supplierPayments', label: 'Supplier / manufacturer payments', nav: 'supplierPayments',     defaultOn: false },
     ],
   },
   {

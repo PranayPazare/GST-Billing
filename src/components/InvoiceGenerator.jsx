@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
 import { ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, MessageCircle, Check, Loader, Truck, Printer, Package, Briefcase, Layers } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import { saveBill, getNextInvoiceNumber, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, saveProduct, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getAllProfiles, getRegionMode, saveRecurring, getAllBills } from '../store';
+import { saveBill, getNextInvoiceNumber, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, saveProduct, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getAllProfiles, getRegionMode, saveRecurring, getAllBills, getAllServices } from '../store';
 import { INVOICE_TYPES, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, calculateRoundOff, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals } from '../utils';
 import { getPrintSettings } from '../utils/printSettings';
 import { ensureToken, findOrCreateFolder, uploadPDF } from '../services/googleDrive';
@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { confirm } from '@/components/ui/confirm';
 
 // Rich text editor component that works with contentEditable properly
 function RichEditor({ value, onChange, placeholder, toolbar = false }) {
@@ -416,11 +417,21 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   // that we have to see in invoice preview what we are entering". Focus
   // mode: hide the preview so the editor gets the full width during
   // heavy data entry.
+  // v1.11 — preview is hidden BY DEFAULT (focus mode on) so the editor gets
+  // full width for data entry. A user who explicitly reveals the preview has
+  // their choice remembered; only the first-ever visit (no saved key) falls
+  // back to collapsed. A fresh key (`_v2`) is used because the old key was
+  // written on every mount under the show-by-default behaviour, so nearly all
+  // existing users have a stale '0' there that would otherwise keep the
+  // preview visible and defeat the new default.
   const [previewCollapsed, setPreviewCollapsed] = useState(() => {
-    try { return localStorage.getItem('fgsb_previewCollapsed') === '1'; } catch { return false; }
+    try {
+      const saved = localStorage.getItem('fgsb_previewCollapsed_v2');
+      return saved === null ? true : saved === '1';
+    } catch { return true; }
   });
   useEffect(() => {
-    try { localStorage.setItem('fgsb_previewCollapsed', previewCollapsed ? '1' : '0'); } catch { /* sandboxed */ }
+    try { localStorage.setItem('fgsb_previewCollapsed_v2', previewCollapsed ? '1' : '0'); } catch { /* sandboxed */ }
   }, [previewCollapsed]);
   const [details, setDetails] = useState(draft?.details || {
     invoiceNumber: '',
@@ -470,6 +481,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   const clientNameRef = useRef(null);
   const clientSuggestionsRef = useRef(null);
   const [products, setProducts] = useState([]);
+  const [services, setServices] = useState([]);
   const [productSearch, setProductSearch] = useState({ itemId: null, query: '' });
   const [invoiceOptions, setInvoiceOptions] = useState(() => {
     try {
@@ -783,6 +795,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
       }
     });
     getAllProducts().then(setProducts);
+    getAllServices().then(setServices).catch(() => {});
     // v1.10.24 — Load bills once for client-credit lookup. Refreshed after
     // save (inside saveInvoiceToDB's success path) so the balance stays
     // current when the same session creates multiple invoices for one client.
@@ -1027,6 +1040,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   }, []);
 
   const selectProduct = useCallback((itemId, product) => {
+    // A product can carry a default discount % (set on the inventory record,
+    // e.g. pharmacy schemes). Prefill the line discount as a percent when
+    // present so the biller doesn't re-key it every sale.
+    const hasDefaultDiscount = Number(product.discountPercent) > 0;
     setItems(prev => prev.map(item => item.id === itemId ? {
       ...item,
       name: product.name,
@@ -1034,6 +1051,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
       rate: product.rate || 0,
       unit: product.unit || item.unit || 'Nos',
       taxPercent: product.taxPercent ?? (countryTaxRates[countryTaxRates.length - 2] ?? 18),
+      ...(hasDefaultDiscount ? { discount: Number(product.discountPercent), discountType: 'percent' } : {}),
       productId: product.id,
     } : item));
     setProductSearch({ itemId: null, query: '' });
@@ -1042,10 +1060,18 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   const getProductSuggestions = useCallback((itemId) => {
     if (productSearch.itemId !== itemId || !productSearch.query.trim()) return [];
     const q = productSearch.query.toLowerCase();
-    return products.filter(p =>
+    // Services are mapped into a product-like shape so the same picker and
+    // selectProduct() handle them. SAC maps to the HSN field, charge to rate.
+    const svcAsProducts = services.map(s => ({
+      id: s.id, name: s.name, hsn: s.sac || '', rate: s.charge || 0,
+      taxPercent: s.taxPercent, unit: s.unit || 'Nos', _isService: true,
+    }));
+    const pickable = [...products, ...svcAsProducts];
+    return pickable.filter(p =>
       p.name?.toLowerCase().includes(q) || p.hsn?.toLowerCase().includes(q)
-    ).slice(0, 5);
-  }, [productSearch.itemId, productSearch.query, products]);
+      || p.barcode?.toLowerCase().includes(q) || p.generic?.toLowerCase().includes(q)
+    ).slice(0, 6);
+  }, [productSearch.itemId, productSearch.query, products, services]);
 
   const addItem = () => {
     // Default unit depends on whether this invoice is for goods or services —
@@ -1089,8 +1115,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     handleItemChange(itemId, 'unit', trimmed);
   }, [handleItemChange]);
 
-  const handleRemoveCustomUnit = useCallback((label) => {
-    if (!confirm(`Remove custom unit "${label}"? Existing invoices keep this label, but it will no longer appear in dropdowns.`)) return;
+  const handleRemoveCustomUnit = useCallback(async (label) => {
+    if (!(await confirm({ description: `Remove custom unit "${label}"? Existing invoices keep this label, but it will no longer appear in dropdowns.`, confirmText: 'Remove', variant: 'destructive' }))) return;
     removeCustomUnit(label);
     setUnits(getAllUnits());
     toast(`Removed custom unit "${label}"`, 'success');
@@ -3168,9 +3194,12 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <Label className="mb-1.5 block">Insert preset (by business type)</Label>
                 <select className="form-input" defaultValue=""
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    const preset = TERMS_PRESETS.find(p => p.id === e.target.value);
+                  onChange={async (e) => {
+                    // Capture the <select> node before any await — after the
+                    // async confirm() resolves we still need to reset its value.
+                    const selectEl = e.target;
+                    if (!selectEl.value) return;
+                    const preset = TERMS_PRESETS.find(p => p.id === selectEl.value);
                     if (!preset) return;
                     // P2 #33 — "never ask again" via sessionStorage flag.
                     // Users iterating through 3 presets to compare shouldn't
@@ -3179,14 +3208,18 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     if (customTerms && customTerms.replace(/<[^>]*>/g, '').trim()) {
                       const skipConfirm = sessionStorage.getItem('gst_termsPresetConfirmed') === '1';
                       if (!skipConfirm) {
-                        const proceed = confirm('Replace your current Terms with this preset? Your existing text will be lost.\n\n(This confirmation is shown once per session — subsequent preset swaps will happen silently.)');
-                        if (!proceed) { e.target.value = ''; return; }
+                        const proceed = await confirm({
+                          description: 'Replace your current Terms with this preset? Your existing text will be lost.\n\n(This confirmation is shown once per session — subsequent preset swaps will happen silently.)',
+                          confirmText: 'Replace',
+                          variant: 'destructive',
+                        });
+                        if (!proceed) { selectEl.value = ''; return; }
                         try { sessionStorage.setItem('gst_termsPresetConfirmed', '1'); } catch { /* ignore */ }
                       }
                     }
                     setCustomTerms(preset.body);
                     setSelectedTermsId('');
-                    e.target.value = '';
+                    selectEl.value = '';
                     if (preset.body) toast(`Inserted "${preset.label}" preset`, 'success');
                   }}>
                   <option value="">— Pick a business type —</option>
